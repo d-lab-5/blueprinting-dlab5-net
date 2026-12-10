@@ -27,7 +27,9 @@ backend/          Amplify Gen 2 backend. NOT an npm workspace — see ADR-0001.
 packages/metamodel/  ArchiMate 3.2 as TypeScript. Generated; see ADR-0004.
 packages/core/    ABox model, Turtle I/O, validation. Pure TS, no React, no AWS.
 packages/site/    The Gatsby 5 app (@dlab5/blueprint-site).
-ontology/         Pinned Apache-2.0 copy of the ArchiMate OWL/SHACL ontology.
+ontology/core/    bp-core: the platform's own language and its SHACL shapes. ADR-0016.
+ontology/         Pinned Apache-2.0 copy of the ArchiMate OWL/SHACL ontology,
+                  now used only by the ArchiMate adapter and verify:bp-core.
 docs/adr/         Architecture Decision Records. Read these first.
 docs/audits/      Security audit reports, YYYY-MM-DD-audit.md.
 mcp/project-docs/ Remote MCP document store (Python, SAM). Own stack; ADR-0013.
@@ -48,6 +50,8 @@ npm run backend:typecheck
 npm test                            # metamodel assertions
 
 npm run gen:metamodel               # regenerate from ontology/upstream/
+npm run verify:bp-core              # bp-core shapes vs committed models and the ArchiMate matrix
+npm run migrate:bp-core -- --bundle <dir> [--dry-run]   # ArchiMate 3.2 bundle → bp-core
 
 BP_USER=… BP_PASSWORD=… npm run verify:auth          # ADR-0002 invariants, live
 BP_USER=… BP_PASSWORD=… npm run verify:model-store   # ADR-0003 invariants, live
@@ -87,6 +91,16 @@ user's own identity and groups, so every authorization check downstream behaves
 exactly as it does in the app — but it IS the account for thirty days, not a
 scoped key. Revoke it with Cognito's `RevokeToken`; signing out of the app
 revokes it too, which is worth knowing in both directions.
+
+**The modelling language is moving from ArchiMate 3.2 to bp-core** (ADR-0016):
+C4-style terms typed with gUFO, PROV-O, SKOS and DCAT, in `ontology/core/`,
+with SHACL shapes in place of the Appendix B matrix. The first pull request of
+that slice is additive: the ontology, the shapes, the ArchiMate mapping in
+`packages/exchange/src/archimate/`, and a bundle migration. The metamodel, the
+reader and writer, Blockly and MCP still run on ArchiMate until the second.
+Write bp-core definitions yourself; never copy ArchiMate specification text.
+The shapes carry no `rdfs:domain`/`rdfs:range` on relationships on purpose:
+under RDFS inference a range types a wrong object instead of refusing it.
 
 `verify:mcp-client` is the only thing that exercises the MCP **protocol**.
 Everything else calls `tool.run(args)` directly, which skips the stdio framing,

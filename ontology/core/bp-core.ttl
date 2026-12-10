@@ -1,0 +1,546 @@
+@prefix bp:      <https://blueprinting.dlab5.net/ns#> .
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix gufo:    <http://purl.org/nemo/gufo#> .
+@prefix org:     <http://www.w3.org/ns/org#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+# ============================================================
+# bp-core — the Blueprinting modelling language
+#
+# The vocabulary a blueprint is written in: what a digital
+# product or platform is made of, why it is shaped that way,
+# and how it changes over time. ADR-0016.
+#
+# Three sources of words, each chosen because its community
+# already speaks it:
+#
+#   * C4 (Simon Brown) for software structure: software
+#     system, container, component, deployment node.
+#   * gUFO, the OWL implementation of the Unified Foundational
+#     Ontology, for what kind of thing each term is: an object,
+#     an event, a disposition, a situation.
+#   * W3C PROV-O, ORG, SKOS and DCAT for agents, provenance,
+#     controlled lists and catalogues.
+#
+# Every definition in this file is written for Blueprinting.
+# None is quoted or paraphrased from a specification. Where a
+# term also exists in another modelling language, the mapping
+# lives in that language's exchange adapter (packages/exchange),
+# never here.
+#
+# Shapes that say which elements may be connected, and how,
+# are in bp-core-shapes.ttl.
+# ============================================================
+
+<https://blueprinting.dlab5.net/ns/core>
+    a owl:Ontology ;
+    rdfs:label "bp-core"@en ;
+    dcterms:title "bp-core: the Blueprinting modelling language"@en ;
+    dcterms:description "Terms for describing digital products and platforms: their structure, their behaviour, the reasons behind them and the plan that changes them. Typed with gUFO; aligned to PROV-O, ORG, SKOS and DCAT."@en ;
+    dcterms:creator "D-LAB-5" ;
+    dcterms:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
+    owl:versionInfo "0.1.0" ;
+    bp:languageVersion "bp-core/0.1" ;
+    rdfs:seeAlso <https://c4model.com/> , <http://purl.org/nemo/gufo#> , <http://www.w3.org/ns/prov#> .
+
+# ────────────────────────────────────────────────────────────
+# § Model bookkeeping
+# ────────────────────────────────────────────────────────────
+
+bp:Blueprint a owl:Class ;
+    rdfs:subClassOf dcat:Dataset ;
+    rdfs:label "Blueprint"@en ;
+    rdfs:comment "The model of one product: every element and relationship stored for it, published as one dataset."@en .
+
+bp:languageVersion a owl:DatatypeProperty ;
+    rdfs:label "Language version"@en ;
+    rdfs:comment "Which edition of the modelling language a blueprint was written in, for example \"bp-core/0.1\". Lets a reader tell a migrated model from one that was not."@en ;
+    rdfs:range xsd:string .
+
+bp:Element a owl:Class ;
+    rdfs:label "Element"@en ;
+    rdfs:comment "Anything that can appear as a node in a blueprint. Every concrete class below is a subclass. Deliberately not given a gUFO category: elements describe objects, events and situations alike."@en .
+
+bp:hasProperty a owl:ObjectProperty ;
+    rdfs:label "has property"@en ;
+    rdfs:comment "Attaches a free key and value to an element or relationship, for facts the language has no term for yet."@en .
+
+bp:Property a owl:Class ;
+    rdfs:label "Property"@en ;
+    rdfs:comment "One key and value pair held by an element or relationship."@en .
+
+bp:propertyKey a owl:DatatypeProperty ;
+    rdfs:label "key"@en ;
+    rdfs:domain bp:Property ;
+    rdfs:range xsd:string .
+
+bp:propertyValue a owl:DatatypeProperty ;
+    rdfs:label "value"@en ;
+    rdfs:domain bp:Property ;
+    rdfs:range xsd:string .
+
+# Identity, name and description reuse Dublin Core and RDFS:
+#   dcterms:identifier  the element's id within its blueprint
+#   rdfs:label          its display name
+#   dcterms:description its longer explanation
+
+# ────────────────────────────────────────────────────────────
+# § Realm
+#
+# Several kinds of behaviour exist in every part of a product:
+# people follow processes, software runs processes, platforms
+# run processes. Rather than one class per combination, a
+# Process, Service, Function, Interaction, Event, Interface,
+# Collaboration, InformationObject or Network names its realm.
+# ────────────────────────────────────────────────────────────
+
+bp:Realms a skos:ConceptScheme ;
+    skos:prefLabel "Realms"@en ;
+    skos:definition "Where in a product a piece of behaviour or structure lives."@en .
+
+bp:BusinessRealm a skos:Concept ;
+    skos:inScheme bp:Realms ; skos:topConceptOf bp:Realms ;
+    skos:prefLabel "Business"@en ;
+    skos:definition "Carried out or held by people and organisations."@en .
+
+bp:ApplicationRealm a skos:Concept ;
+    skos:inScheme bp:Realms ; skos:topConceptOf bp:Realms ;
+    skos:prefLabel "Application"@en ;
+    skos:definition "Carried out or held by software that a product's team writes or configures."@en .
+
+bp:TechnologyRealm a skos:Concept ;
+    skos:inScheme bp:Realms ; skos:topConceptOf bp:Realms ;
+    skos:prefLabel "Technology"@en ;
+    skos:definition "Carried out or held by the platforms, infrastructure and networks software runs on."@en .
+
+bp:PhysicalRealm a skos:Concept ;
+    skos:inScheme bp:Realms ; skos:topConceptOf bp:Realms ;
+    skos:prefLabel "Physical"@en ;
+    skos:definition "Made of matter: machines, buildings, cables, goods."@en .
+
+bp:realm a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "realm"@en ;
+    rdfs:comment "The realm an element belongs to. Required on the realm-qualified classes; see bp-core-shapes.ttl."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Categories
+#
+# Abstract groupings the shapes reason over. A model never
+# types an element with one of these directly.
+# ────────────────────────────────────────────────────────────
+
+bp:ActiveElement a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:Element, gufo:Object ;
+    rdfs:label "Active element"@en ;
+    rdfs:comment "Something that does things: a person, a team, a piece of software, a machine."@en .
+
+bp:SoftwareElement a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:ActiveElement ;
+    rdfs:label "Software element"@en ;
+    rdfs:comment "Software at one of the three C4 levels of zoom."@en .
+
+bp:InfrastructureElement a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:ActiveElement ;
+    rdfs:label "Infrastructure element"@en ;
+    rdfs:comment "What software is deployed onto and communicates through."@en .
+
+bp:BehaviourElement a owl:Class ;
+    rdfs:subClassOf bp:Element ;
+    rdfs:label "Behaviour element"@en ;
+    rdfs:comment "Something that is done or offered, as opposed to the thing that does it."@en .
+
+bp:InformationElement a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:Element, gufo:Object ;
+    rdfs:label "Information element"@en ;
+    rdfs:comment "Something that is read, written, produced or handed over."@en .
+
+bp:StrategyElement a owl:Class ;
+    rdfs:subClassOf bp:Element ;
+    rdfs:label "Strategy element"@en ;
+    rdfs:comment "What a product is able to do and how it means to get better at it."@en .
+
+bp:MotivationElement a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:Element, gufo:Object ;
+    rdfs:label "Motivation element"@en ;
+    rdfs:comment "A reason: who cares, what they want, what is known, what was decided."@en .
+
+bp:Intent a owl:Class, gufo:Category ;
+    rdfs:subClassOf bp:MotivationElement ;
+    rdfs:label "Intent"@en ;
+    rdfs:comment "A motivation element that states something wanted or settled: a goal, outcome, principle, requirement, constraint or decision. Unlike a stakeholder, driver or assessment, an intent is something the rest of the model can realise."@en .
+
+bp:ChangeElement a owl:Class ;
+    rdfs:subClassOf bp:Element ;
+    rdfs:label "Change element"@en ;
+    rdfs:comment "The plan: work, its results, its dates, and the states it moves the product through."@en .
+
+bp:CompositeElement a owl:Class ;
+    rdfs:subClassOf bp:Element ;
+    rdfs:label "Composite element"@en ;
+    rdfs:comment "An element that collects others, by theme or by place."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Active elements
+# ────────────────────────────────────────────────────────────
+
+bp:Actor a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ActiveElement, prov:Agent ;
+    rdfs:label "Actor"@en ;
+    rdfs:comment "A person or organisation that takes part in or has a stake in the product. C4's Person, widened to include teams and companies."@en .
+
+bp:Person a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:Actor, prov:Person ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "One human being."@en .
+
+bp:Organisation a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:Actor, org:Organization ;
+    rdfs:label "Organisation"@en ;
+    rdfs:comment "A team, department, company or community that acts as one."@en .
+
+bp:Role a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ActiveElement ;
+    rdfs:label "Role"@en ;
+    rdfs:comment "A set of responsibilities that an actor can take on and hand over, such as product owner or on-call engineer. Modelled as an element so that work can be given to the role rather than to whoever holds it today."@en ;
+    rdfs:seeAlso org:Role .
+
+bp:Collaboration a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ActiveElement ;
+    rdfs:label "Collaboration"@en ;
+    rdfs:comment "Two or more active elements that only achieve something together, for example a payment provider and a shop during checkout. Realm-qualified."@en .
+
+bp:Interface a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ActiveElement ;
+    rdfs:label "Interface"@en ;
+    rdfs:comment "The place where something is offered to the outside: an API, a user interface, a service desk, a socket. Realm-qualified."@en .
+
+bp:SoftwareSystem a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:SoftwareElement ;
+    rdfs:label "Software system"@en ;
+    rdfs:comment "The highest level of software zoom: something that delivers value to its users on its own and is owned by one team."@en .
+
+bp:Container a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:SoftwareElement ;
+    rdfs:label "Container"@en ;
+    rdfs:comment "A separately runnable or deployable part of a software system: a web app, a function, a database, a command-line tool. C4's container; nothing to do with Docker."@en .
+
+bp:Component a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:SoftwareElement ;
+    rdfs:label "Component"@en ;
+    rdfs:comment "A grouping of code inside a container with one clear responsibility behind a stable interface: a module, a package, a library."@en .
+
+bp:DeploymentNode a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "Deployment node"@en ;
+    rdfs:comment "Somewhere software runs: a cloud account, a cluster, a virtual machine, an edge gateway. Nodes nest."@en .
+
+bp:Device a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:DeploymentNode ;
+    rdfs:label "Device"@en ;
+    rdfs:comment "A deployment node that is a piece of hardware someone can point at: a laptop, a phone, a controller in a cabinet."@en .
+
+bp:SystemSoftware a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "System software"@en ;
+    rdfs:comment "Software a product runs on or builds with rather than software it is: an operating system, a database engine, a runtime, a framework, a managed cloud service."@en .
+
+bp:CommunicationPath a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "Communication path"@en ;
+    rdfs:comment "A logical channel between nodes, such as a message queue or a VPN tunnel, regardless of the wire it travels on."@en .
+
+bp:Network a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "Network"@en ;
+    rdfs:comment "Something that carries traffic between nodes. In the technology realm it carries data; in the physical realm it carries goods, energy or water."@en .
+
+bp:Equipment a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "Equipment"@en ;
+    rdfs:comment "A physical machine that does work in the world, such as a heat pump, a printer or a robot arm."@en .
+
+bp:Facility a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InfrastructureElement ;
+    rdfs:label "Facility"@en ;
+    rdfs:comment "A building or site that houses equipment and people, such as a data centre, a factory or a home."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Behaviour (all realm-qualified)
+# ────────────────────────────────────────────────────────────
+
+bp:Process a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:BehaviourElement, gufo:Event ;
+    rdfs:label "Process"@en ;
+    rdfs:comment "An ordered sequence of steps that leads to a result, such as onboarding a customer or building a release."@en .
+
+bp:Interaction a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:BehaviourElement, gufo:Event ;
+    rdfs:label "Interaction"@en ;
+    rdfs:comment "Behaviour that only happens when a collaboration's members act together, such as a negotiation or a handshake."@en .
+
+bp:Event a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:BehaviourElement, gufo:Event ;
+    rdfs:label "Event"@en ;
+    rdfs:comment "Something that happens at a moment and that behaviour reacts to: an order arrives, a sensor crosses a threshold, a timer fires."@en .
+
+bp:Function a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:BehaviourElement, gufo:Disposition ;
+    rdfs:label "Function"@en ;
+    rdfs:comment "A lasting responsibility for a kind of work, grouped by what it needs rather than by sequence, such as billing or monitoring."@en .
+
+bp:Service a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:BehaviourElement, gufo:Disposition ;
+    rdfs:label "Service"@en ;
+    rdfs:comment "Behaviour offered to others through an interface, described by what the consumer gets rather than how it is produced."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Information
+# ────────────────────────────────────────────────────────────
+
+bp:InformationObject a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InformationElement ;
+    rdfs:label "Information object"@en ;
+    rdfs:comment "A unit of information as it matters to the product: an order, a customer record, a model. Realm-qualified: business for what people talk about, application for what software stores."@en .
+
+bp:Agreement a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:InformationObject ;
+    rdfs:label "Agreement"@en ;
+    rdfs:comment "Information that binds parties to something: a contract, a licence, a service-level agreement."@en .
+
+bp:Representation a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InformationElement ;
+    rdfs:label "Representation"@en ;
+    rdfs:comment "A form in which information reaches a person: a report, a screen, a printed label."@en .
+
+bp:Artifact a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InformationElement, prov:Entity ;
+    rdfs:label "Artifact"@en ;
+    rdfs:comment "A concrete file or package that gets built, stored or deployed: a bundle, an image, a Turtle file, a template."@en .
+
+bp:Material a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:InformationElement ;
+    rdfs:label "Material"@en ;
+    rdfs:comment "Physical matter used or produced, such as raw stock, parts or energy. Kept beside information because both are what behaviour consumes and produces."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Strategy
+# ────────────────────────────────────────────────────────────
+
+bp:Capability a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:StrategyElement, gufo:Disposition ;
+    rdfs:label "Capability"@en ;
+    rdfs:comment "Something the organisation or product is able to do, named independently of who or what does it today."@en .
+
+bp:ValueStream a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:StrategyElement, gufo:Event ;
+    rdfs:label "Value stream"@en ;
+    rdfs:comment "The stages by which a customer or user gets an outcome they care about, end to end."@en .
+
+bp:Resource a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:StrategyElement, gufo:Object ;
+    rdfs:label "Resource"@en ;
+    rdfs:comment "Something the organisation owns or controls and spends to build capability: people's time, money, data, a licence."@en .
+
+bp:CourseOfAction a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:StrategyElement, gufo:Object ;
+    rdfs:label "Course of action"@en ;
+    rdfs:comment "A chosen direction for reaching goals, broader than a single work package."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Motivation
+# ────────────────────────────────────────────────────────────
+
+bp:Stakeholder a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:MotivationElement ;
+    rdfs:label "Stakeholder"@en ;
+    rdfs:comment "A viewpoint whose concerns the product must answer, such as operators, buyers or regulators. Not a specific actor: one actor can hold several stakes."@en .
+
+bp:Driver a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:MotivationElement ;
+    rdfs:label "Driver"@en ;
+    rdfs:comment "A pressure, inside or outside, that makes change necessary: a regulation, a cost, a competitor, a failure."@en .
+
+bp:Assessment a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:MotivationElement, prov:Entity ;
+    rdfs:label "Assessment"@en ;
+    rdfs:comment "A finding about the product or a driver, written down with its evidence: a review result, a failed gate, an audit note, a lesson learned."@en .
+
+bp:Goal a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:Intent ;
+    rdfs:label "Goal"@en ;
+    rdfs:comment "A direction someone wants the product to move in, stated without saying how."@en .
+
+bp:Outcome a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:Intent ;
+    rdfs:label "Outcome"@en ;
+    rdfs:comment "A measurable result that shows a goal is being reached."@en .
+
+bp:Principle a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:Intent ;
+    rdfs:label "Principle"@en ;
+    rdfs:comment "A rule of thumb that guides many design decisions at once, such as \"code open, instance closed\"."@en .
+
+bp:Requirement a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:Intent ;
+    rdfs:label "Requirement"@en ;
+    rdfs:comment "Something the product must do or be, stated so that it can be checked."@en .
+
+bp:Constraint a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:Requirement ;
+    rdfs:label "Constraint"@en ;
+    rdfs:comment "A limit on how something may be built, as opposed to what it must do: a licence term, a platform version, a budget."@en .
+
+bp:Meaning a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:MotivationElement ;
+    rdfs:label "Meaning"@en ;
+    rdfs:comment "What a piece of information or a representation is taken to say, by a given audience."@en .
+
+bp:Value a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:MotivationElement ;
+    rdfs:label "Value"@en ;
+    rdfs:comment "Why something is worth having to someone: saved time, lower risk, revenue."@en .
+
+bp:Decision a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:Intent, prov:Entity ;
+    rdfs:label "Decision"@en ;
+    rdfs:comment "A choice made between options, with its reasons and consequences, such as an architecture decision record. New in bp-core: other languages model it as a property or leave it out."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Change
+# ────────────────────────────────────────────────────────────
+
+bp:WorkPackage a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:ChangeElement, gufo:Event, prov:Activity ;
+    rdfs:label "Work package"@en ;
+    rdfs:comment "A bounded piece of planned work with an owner, a start and an end, that produces deliverables."@en .
+
+bp:Deliverable a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ChangeElement, gufo:Object, prov:Entity ;
+    rdfs:label "Deliverable"@en ;
+    rdfs:comment "A result a work package promises to hand over: a package, a document, a deployed feature."@en .
+
+bp:Milestone a owl:Class, gufo:EventType ;
+    rdfs:subClassOf bp:ChangeElement, gufo:Event ;
+    rdfs:label "Milestone"@en ;
+    rdfs:comment "A dated moment in the plan that work starts from or reaches: a release, a review, a deadline. Has a date and no duration."@en .
+
+bp:TargetState a owl:Class, gufo:SituationType ;
+    rdfs:subClassOf bp:ChangeElement, gufo:Situation ;
+    rdfs:label "Target state"@en ;
+    rdfs:comment "A stable arrangement of the product that the plan moves through, such as MVP or general availability. Reached when the work that brings it about is done; its date is derived, not stored."@en .
+
+bp:Gap a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:ChangeElement, gufo:Object ;
+    rdfs:label "Gap"@en ;
+    rdfs:comment "What is missing between two target states, written down so that work can be planned against it."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Composite
+# ────────────────────────────────────────────────────────────
+
+bp:Grouping a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:CompositeElement, gufo:Object ;
+    rdfs:label "Grouping"@en ;
+    rdfs:comment "A named collection of elements of any kind, for a theme that cuts across the others."@en .
+
+bp:Pattern a owl:Class, gufo:SubKind ;
+    rdfs:subClassOf bp:Grouping ;
+    rdfs:label "Pattern"@en ;
+    rdfs:comment "A reusable answer to a recurring design problem, made of the principles, constraints and assessments that justify it. A grouping becomes a pattern once it has been applied in two of our own repositories."@en .
+
+bp:Location a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:CompositeElement, gufo:Object ;
+    rdfs:label "Location"@en ;
+    rdfs:comment "A place elements are at: a region, a city, a room, a cloud region."@en .
+
+bp:Offering a owl:Class, gufo:Kind ;
+    rdfs:subClassOf bp:CompositeElement, gufo:Object ;
+    rdfs:label "Offering"@en ;
+    rdfs:comment "Services, information and agreements bundled and offered to customers as one thing. Named Offering so as not to collide with a Blueprinting product, which is the container of a blueprint."@en .
+
+# ────────────────────────────────────────────────────────────
+# § Relationships
+#
+# Each is an object property between elements. None declares
+# rdfs:domain or rdfs:range, on purpose: under RDFS inference a
+# range would TYPE a wrongly connected object instead of letting
+# the shapes reject it. What may connect to what is said once,
+# in bp-core-shapes.ttl.
+# A relationship
+# can also be described by a bp:Relationship resource that
+# carries its id, name and properties (ADR-0005).
+# ────────────────────────────────────────────────────────────
+
+bp:composedOf a owl:ObjectProperty ;
+    rdfs:label "composed of"@en ;
+    rdfs:comment "The object is a part of the subject and does not exist apart from it."@en .
+
+bp:aggregates a owl:ObjectProperty ;
+    rdfs:label "aggregates"@en ;
+    rdfs:comment "The subject collects the object, which can also exist on its own or belong to other collections."@en .
+
+bp:performs a owl:ObjectProperty ;
+    rdfs:label "performs"@en ;
+    rdfs:comment "The subject is the active element that carries out, takes on or hosts the object: an actor takes a role, a container runs a function, a node hosts an artifact."@en .
+
+bp:realizes a owl:ObjectProperty ;
+    rdfs:label "realizes"@en ;
+    rdfs:comment "The subject is a more concrete thing that makes the object real: code realises a service, a work package realises a deliverable, a deliverable realises a requirement."@en ;
+    rdfs:seeAlso prov:generated .
+
+bp:serves a owl:ObjectProperty ;
+    rdfs:label "serves"@en ;
+    rdfs:comment "The subject offers something the object uses. C4's \"uses\", read in the other direction."@en .
+
+bp:accesses a owl:ObjectProperty ;
+    rdfs:label "accesses"@en ;
+    rdfs:comment "Behaviour or an active element reads or writes the object, which is information."@en .
+
+bp:influences a owl:ObjectProperty ;
+    rdfs:label "influences"@en ;
+    rdfs:comment "The subject pushes the object in some direction, positively or negatively, without fully determining it."@en .
+
+bp:triggers a owl:ObjectProperty ;
+    rdfs:label "triggers"@en ;
+    rdfs:comment "The object starts because the subject happened or finished. Order in time, with cause."@en .
+
+bp:flowsTo a owl:ObjectProperty ;
+    rdfs:label "flows to"@en ;
+    rdfs:comment "Something (information, goods, money) passes from the subject to the object."@en .
+
+bp:specializes a owl:ObjectProperty ;
+    rdfs:label "specializes"@en ;
+    rdfs:comment "The subject is a particular kind of the object, of the same class."@en .
+
+bp:relatesTo a owl:ObjectProperty ;
+    rdfs:label "relates to"@en ;
+    rdfs:comment "Some unnamed relationship holds. The weakest statement the language allows, for when nothing more specific is known yet."@en .
+
+bp:Relationship a owl:Class ;
+    rdfs:label "Relationship"@en ;
+    rdfs:comment "A description of one relationship between two elements, carrying its id, name and properties, which a plain triple cannot. ADR-0005."@en .
+
+bp:relationshipType a owl:ObjectProperty ;
+    rdfs:label "relationship type"@en ;
+    rdfs:comment "Which bp-core relationship property a relationship description describes."@en .
+
+bp:source a owl:ObjectProperty ;
+    rdfs:label "source"@en .
+
+bp:target a owl:ObjectProperty ;
+    rdfs:label "target"@en .
+
+bp:accessMode a owl:ObjectProperty ;
+    rdfs:label "access mode"@en ;
+    rdfs:comment "On the description of an accesses relationship: read, write or both."@en .
+
+bp:AccessModes a skos:ConceptScheme ; skos:prefLabel "Access modes"@en .
+bp:Read      a skos:Concept ; skos:inScheme bp:AccessModes ; skos:prefLabel "read"@en .
+bp:Write     a skos:Concept ; skos:inScheme bp:AccessModes ; skos:prefLabel "write"@en .
+bp:ReadWrite a skos:Concept ; skos:inScheme bp:AccessModes ; skos:prefLabel "read and write"@en .

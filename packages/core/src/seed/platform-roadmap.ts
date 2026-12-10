@@ -252,6 +252,21 @@ export const PLATFORM_ROADMAP: AbModel = {
         status: "done",
       },
     },
+    {
+      id: "wp14",
+      type: "WorkPackage",
+      name: "WP14 Open core",
+      documentation:
+        "Blueprinting's own language moves from ArchiMate 3.2 to bp-core: " +
+        "C4-style terms typed with gUFO, plus PROV-O, SKOS and DCAT, with " +
+        "SHACL shapes in place of the relationship matrix. ArchiMate becomes " +
+        "an import and export adapter, and every product is migrated through " +
+        "the transfer bundle. ADR-0016.",
+      properties: {
+        startDate: "2026-12-10",
+        status: "in-progress",
+      },
+    },
 
     {
       id: "d-designed-ux",
@@ -360,6 +375,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     { id: "r-wp9-wp11", type: "triggering", source: "wp9", target: "wp11", properties: {} },
     { id: "r-wp11-wp12", type: "triggering", source: "wp11", target: "wp12", properties: {} },
     { id: "r-wp12-wp13", type: "triggering", source: "wp12", target: "wp13", properties: {} },
+    { id: "r-wp13-wp14", type: "triggering", source: "wp13", target: "wp14", properties: {} },
 
     /* Milestones. */
     { id: "r-wp1-green", type: "triggering", source: "wp1", target: "e-stage-green", properties: {} },

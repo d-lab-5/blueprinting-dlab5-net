@@ -1,7 +1,15 @@
+# Ontologies
+
+`core/` is Blueprinting's own language, bp-core, and its SHACL shapes. See
+`core/README.md` and ADR-0016. The rest of this file is about `upstream/`.
+
 # ArchiMate ontology
 
-The semantic backbone of the platform: the ArchiMate 3.2 metamodel as OWL, plus
-the machine-readable relationship matrix.
+The ArchiMate 3.2 metamodel as OWL, plus the machine-readable relationship
+matrix. Until ADR-0016 it was the semantic backbone of the platform; it is now
+kept for the ArchiMate exchange adapter and for `verify:bp-core`, which checks
+the bp-core shapes against its matrix. The metamodel is generated from it
+until the second pull request of slice 1 moves generation to bp-core.
 
 ## What is here
 

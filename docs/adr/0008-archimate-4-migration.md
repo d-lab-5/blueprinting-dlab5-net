@@ -1,6 +1,6 @@
 # ADR-0008 — ArchiMate 4 is a metamodel restructuring, not a version bump
 
-- Status: accepted (findings); the migration itself is not started
+- Status: superseded by ADR-0016 (ArchiMate, 3.2 or 4, is now an exchange adapter)
 - Date: 2026-08-24
 
 ## Context

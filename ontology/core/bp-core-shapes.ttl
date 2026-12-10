@@ -1,0 +1,377 @@
+@prefix bp:      <https://blueprinting.dlab5.net/ns#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+# ============================================================
+# bp-core shapes — which connections a blueprint may make
+#
+# These shapes replace the relationship matrix that came with
+# the ArchiMate ontology (ADR-0016). Where that matrix listed
+# every ordered pair of 60 element types, these rules work on
+# the categories declared in bp-core.ttl. Fewer cells, same job:
+# an editor offers only what passes, and a stored model that
+# does not pass is reported.
+#
+# Every rule has the same form, so the metamodel generator can
+# read it without a SHACL engine:
+#
+#   bp:<Rel>Shape  sh:targetSubjectsOf bp:<rel> ;
+#                  sh:or ( <one alternative per subject group> )
+#
+#   an alternative: [ sh:class <subject group> ;
+#                     sh:property [ sh:path bp:<rel> ;
+#                                   sh:node <object set> ] ]
+#   or, for a group that may connect to anything:
+#                   [ sh:class <subject group> ]
+#
+#   and, in every rule, one alternative with no subject group:
+#                   [ sh:property [ sh:path bp:<rel> ; sh:class bp:Grouping ] ]
+#   so that anything may connect to a grouping.
+#
+# Subject groups do not overlap, so for any element exactly one
+# subject-group alternative applies and its object set is the
+# whole answer. bp:specializes is the exception: it is a SPARQL
+# constraint ("at least the same class"), read by the generator
+# as a rule of its own.
+#
+# Validate with the ontology as the ontology graph and RDFS
+# inference on, so that sh:class sees subclasses:
+#   pyshacl -s bp-core-shapes.ttl -e bp-core.ttl -i rdfs model.ttl
+# ============================================================
+
+<https://blueprinting.dlab5.net/ns/core-shapes>
+    a owl:Ontology ;
+    rdfs:label "bp-core shapes"@en ;
+    dcterms:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
+    owl:versionInfo "0.1.0" ;
+    owl:imports <https://blueprinting.dlab5.net/ns/core> .
+
+# ────────────────────────────────────────────────────────────
+# § Object sets
+# ────────────────────────────────────────────────────────────
+
+bp:AnyElement a sh:NodeShape ;
+    rdfs:label "any element"@en ;
+    sh:class bp:Element .
+
+bp:StructureOrGrouping a sh:NodeShape ;
+    rdfs:label "active elements"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:Grouping ] ) .
+
+bp:BehaviourOrGrouping a sh:NodeShape ;
+    rdfs:label "behaviour"@en ;
+    sh:or ( [ sh:class bp:BehaviourElement ] [ sh:class bp:Grouping ] ) .
+
+bp:InformationOrGrouping a sh:NodeShape ;
+    rdfs:label "information"@en ;
+    sh:or ( [ sh:class bp:InformationElement ] [ sh:class bp:Grouping ] ) .
+
+bp:StrategyOrGrouping a sh:NodeShape ;
+    rdfs:label "strategy elements"@en ;
+    sh:or ( [ sh:class bp:StrategyElement ] [ sh:class bp:Grouping ] ) .
+
+bp:MotivationOrGrouping a sh:NodeShape ;
+    rdfs:label "motivation elements"@en ;
+    sh:or ( [ sh:class bp:MotivationElement ] [ sh:class bp:Grouping ] ) .
+
+bp:ActiveOrBehaviour a sh:NodeShape ;
+    rdfs:label "active elements and behaviour"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:BehaviourElement ] [ sh:class bp:Grouping ] ) .
+
+bp:ActiveBehaviourOrStrategy a sh:NodeShape ;
+    rdfs:label "active elements, behaviour and strategy elements"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:BehaviourElement ]
+            [ sh:class bp:StrategyElement ] [ sh:class bp:Grouping ] ) .
+
+bp:Assignable a sh:NodeShape ;
+    rdfs:label "what an active element can perform or host"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:BehaviourElement ]
+            [ sh:class bp:InformationElement ] [ sh:class bp:WorkPackage ]
+            [ sh:class bp:Milestone ] [ sh:class bp:Stakeholder ]
+            [ sh:class bp:Grouping ] ) .
+
+# What something can make real: structure, behaviour, information
+# and strategy, plus the motivation elements that state an intent.
+# A stakeholder, a driver or an assessment is not realised; it is
+# simply there.
+bp:Realizable a sh:NodeShape ;
+    rdfs:label "what can be realised"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:BehaviourElement ]
+            [ sh:class bp:InformationElement ] [ sh:class bp:StrategyElement ]
+            [ sh:class bp:Intent ] [ sh:class bp:Offering ]
+            [ sh:class bp:Grouping ] ) .
+
+bp:IntentOrStrategy a sh:NodeShape ;
+    rdfs:label "intents and strategy elements"@en ;
+    sh:or ( [ sh:class bp:StrategyElement ] [ sh:class bp:Intent ] [ sh:class bp:Grouping ] ) .
+
+bp:IntentOnly a sh:NodeShape ;
+    rdfs:label "intents"@en ;
+    sh:or ( [ sh:class bp:Intent ] [ sh:class bp:Grouping ] ) .
+
+bp:PlanStep a sh:NodeShape ;
+    rdfs:label "steps in a plan"@en ;
+    sh:or ( [ sh:class bp:WorkPackage ] [ sh:class bp:Milestone ]
+            [ sh:class bp:TargetState ] [ sh:class bp:Grouping ] ) .
+
+bp:OfferingContent a sh:NodeShape ;
+    rdfs:label "what an offering can bundle"@en ;
+    sh:or ( [ sh:class bp:ActiveElement ] [ sh:class bp:BehaviourElement ]
+            [ sh:class bp:InformationElement ] [ sh:class bp:Offering ]
+            [ sh:class bp:Grouping ] ) .
+
+bp:WorkPackageOrGrouping a sh:NodeShape ;
+    sh:or ( [ sh:class bp:WorkPackage ] [ sh:class bp:Grouping ] ) .
+
+bp:DeliverableOrGrouping a sh:NodeShape ;
+    sh:or ( [ sh:class bp:Deliverable ] [ sh:class bp:Grouping ] ) .
+
+bp:MilestoneOrGrouping a sh:NodeShape ;
+    sh:or ( [ sh:class bp:Milestone ] [ sh:class bp:Grouping ] ) .
+
+bp:PlanInformation a sh:NodeShape ;
+    rdfs:label "what a plan step reads or writes"@en ;
+    sh:or ( [ sh:class bp:InformationElement ] [ sh:class bp:Deliverable ] [ sh:class bp:Grouping ] ) .
+
+bp:GapOrGrouping a sh:NodeShape ;
+    sh:or ( [ sh:class bp:Gap ] [ sh:class bp:Grouping ] ) .
+
+# ────────────────────────────────────────────────────────────
+# § Relationship rules
+#
+# A Grouping may take part in any relationship, in either
+# direction: it stands for its members, and which members it
+# has is the modeller's business. relatesTo is unrestricted.
+# ────────────────────────────────────────────────────────────
+
+bp:ComposedOfShape a sh:NodeShape ;
+    rdfs:label "composed of"@en ;
+    sh:targetSubjectsOf bp:composedOf ;
+    sh:message "A part must be the same kind of thing as its whole: structure of structure, behaviour of behaviour, and so on. Groupings, locations and target states may hold anything."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:composedOf ; sh:class bp:Grouping ] ]
+        [ sh:class bp:Location ]
+        [ sh:class bp:TargetState ]
+        [ sh:class bp:ActiveElement      ; sh:property [ sh:path bp:composedOf ; sh:node bp:StructureOrGrouping ] ]
+        [ sh:class bp:BehaviourElement   ; sh:property [ sh:path bp:composedOf ; sh:node bp:BehaviourOrGrouping ] ]
+        [ sh:class bp:InformationElement ; sh:property [ sh:path bp:composedOf ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:StrategyElement    ; sh:property [ sh:path bp:composedOf ; sh:node bp:StrategyOrGrouping ] ]
+        [ sh:class bp:MotivationElement  ; sh:property [ sh:path bp:composedOf ; sh:node bp:MotivationOrGrouping ] ]
+        [ sh:class bp:WorkPackage        ; sh:property [ sh:path bp:composedOf ; sh:node bp:WorkPackageOrGrouping ] ]
+        [ sh:class bp:Deliverable        ; sh:property [ sh:path bp:composedOf ; sh:node bp:DeliverableOrGrouping ] ]
+        [ sh:class bp:Milestone          ; sh:property [ sh:path bp:composedOf ; sh:node bp:MilestoneOrGrouping ] ]
+        [ sh:class bp:Gap                ; sh:property [ sh:path bp:composedOf ; sh:node bp:GapOrGrouping ] ]
+        [ sh:class bp:Offering           ; sh:property [ sh:path bp:composedOf ; sh:node bp:OfferingContent ] ]
+    ) .
+
+bp:AggregatesShape a sh:NodeShape ;
+    rdfs:label "aggregates"@en ;
+    sh:targetSubjectsOf bp:aggregates ;
+    sh:message "A collection holds things of its own kind. Groupings, locations and target states may hold anything."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:aggregates ; sh:class bp:Grouping ] ]
+        [ sh:class bp:Location ]
+        [ sh:class bp:TargetState ]
+        [ sh:class bp:ActiveElement      ; sh:property [ sh:path bp:aggregates ; sh:node bp:StructureOrGrouping ] ]
+        [ sh:class bp:BehaviourElement   ; sh:property [ sh:path bp:aggregates ; sh:node bp:BehaviourOrGrouping ] ]
+        [ sh:class bp:InformationElement ; sh:property [ sh:path bp:aggregates ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:StrategyElement    ; sh:property [ sh:path bp:aggregates ; sh:node bp:StrategyOrGrouping ] ]
+        [ sh:class bp:MotivationElement  ; sh:property [ sh:path bp:aggregates ; sh:node bp:MotivationOrGrouping ] ]
+        [ sh:class bp:WorkPackage        ; sh:property [ sh:path bp:aggregates ; sh:node bp:WorkPackageOrGrouping ] ]
+        [ sh:class bp:Deliverable        ; sh:property [ sh:path bp:aggregates ; sh:node bp:DeliverableOrGrouping ] ]
+        [ sh:class bp:Milestone          ; sh:property [ sh:path bp:aggregates ; sh:node bp:MilestoneOrGrouping ] ]
+        [ sh:class bp:Gap                ; sh:property [ sh:path bp:aggregates ; sh:node bp:GapOrGrouping ] ]
+        [ sh:class bp:Offering           ; sh:property [ sh:path bp:aggregates ; sh:node bp:OfferingContent ] ]
+    ) .
+
+bp:PerformsShape a sh:NodeShape ;
+    rdfs:label "performs"@en ;
+    sh:targetSubjectsOf bp:performs ;
+    sh:message "Only an active element performs or hosts something, and only a resource is assigned to a capability."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:performs ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement ; sh:property [ sh:path bp:performs ; sh:node bp:Assignable ] ]
+        [ sh:class bp:Resource      ; sh:property [ sh:path bp:performs ; sh:node bp:StrategyOrGrouping ] ]
+    ) .
+
+bp:RealizesShape a sh:NodeShape ;
+    rdfs:label "realizes"@en ;
+    sh:targetSubjectsOf bp:realizes ;
+    sh:message "Something concrete realises something more abstract, or an intent. Outside the plan, stakeholders, drivers and assessments are never realised; a work package, deliverable or target state may bring anything about."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:realizes ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement      ; sh:property [ sh:path bp:realizes ; sh:node bp:Realizable ] ]
+        [ sh:class bp:BehaviourElement   ; sh:property [ sh:path bp:realizes ; sh:node bp:Realizable ] ]
+        [ sh:class bp:InformationElement ; sh:property [ sh:path bp:realizes ; sh:node bp:Realizable ] ]
+        [ sh:class bp:StrategyElement    ; sh:property [ sh:path bp:realizes ; sh:node bp:IntentOrStrategy ] ]
+        [ sh:class bp:MotivationElement  ; sh:property [ sh:path bp:realizes ; sh:node bp:IntentOnly ] ]
+        [ sh:class bp:Offering           ; sh:property [ sh:path bp:realizes ; sh:node bp:IntentOrStrategy ] ]
+        [ sh:class bp:Location           ; sh:property [ sh:path bp:realizes ; sh:node bp:IntentOrStrategy ] ]
+        [ sh:class bp:WorkPackage ]
+        [ sh:class bp:Deliverable ]
+        [ sh:class bp:TargetState ]
+    ) .
+
+bp:ServesShape a sh:NodeShape ;
+    rdfs:label "serves"@en ;
+    sh:targetSubjectsOf bp:serves ;
+    sh:message "Structure and behaviour serve structure, behaviour and strategy; strategy serves strategy."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:serves ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement    ; sh:property [ sh:path bp:serves ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:BehaviourElement ; sh:property [ sh:path bp:serves ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:StrategyElement  ; sh:property [ sh:path bp:serves ; sh:node bp:StrategyOrGrouping ] ]
+        [ sh:class bp:Offering         ; sh:property [ sh:path bp:serves ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+    ) .
+
+bp:AccessesShape a sh:NodeShape ;
+    rdfs:label "accesses"@en ;
+    sh:targetSubjectsOf bp:accesses ;
+    sh:message "What is accessed is information (or, for a plan step, a deliverable)."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:accesses ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement    ; sh:property [ sh:path bp:accesses ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:BehaviourElement ; sh:property [ sh:path bp:accesses ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:StrategyElement  ; sh:property [ sh:path bp:accesses ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:Offering         ; sh:property [ sh:path bp:accesses ; sh:node bp:InformationOrGrouping ] ]
+        [ sh:class bp:WorkPackage      ; sh:property [ sh:path bp:accesses ; sh:node bp:PlanInformation ] ]
+        [ sh:class bp:Milestone        ; sh:property [ sh:path bp:accesses ; sh:node bp:PlanInformation ] ]
+    ) .
+
+bp:InfluencesShape a sh:NodeShape ;
+    rdfs:label "influences"@en ;
+    sh:targetSubjectsOf bp:influences ;
+    sh:message "Influence always lands on a motivation element."@en ;
+    sh:property [ sh:path bp:influences ; sh:node bp:MotivationOrGrouping ] .
+
+bp:TriggersShape a sh:NodeShape ;
+    rdfs:label "triggers"@en ;
+    sh:targetSubjectsOf bp:triggers ;
+    sh:message "Triggering orders behaviour after behaviour, or plan steps after plan steps."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:triggers ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement    ; sh:property [ sh:path bp:triggers ; sh:node bp:ActiveOrBehaviour ] ]
+        [ sh:class bp:BehaviourElement ; sh:property [ sh:path bp:triggers ; sh:node bp:ActiveOrBehaviour ] ]
+        [ sh:class bp:StrategyElement  ; sh:property [ sh:path bp:triggers ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:WorkPackage      ; sh:property [ sh:path bp:triggers ; sh:node bp:PlanStep ] ]
+        [ sh:class bp:Milestone        ; sh:property [ sh:path bp:triggers ; sh:node bp:PlanStep ] ]
+        [ sh:class bp:TargetState      ; sh:property [ sh:path bp:triggers ; sh:node bp:PlanStep ] ]
+        [ sh:class bp:Offering         ; sh:property [ sh:path bp:triggers ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+    ) .
+
+bp:FlowsToShape a sh:NodeShape ;
+    rdfs:label "flows to"@en ;
+    sh:targetSubjectsOf bp:flowsTo ;
+    sh:message "Flows run between structure, behaviour and strategy, or between steps of a plan."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:flowsTo ; sh:class bp:Grouping ] ]
+        [ sh:class bp:ActiveElement    ; sh:property [ sh:path bp:flowsTo ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:BehaviourElement ; sh:property [ sh:path bp:flowsTo ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:StrategyElement  ; sh:property [ sh:path bp:flowsTo ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:Offering         ; sh:property [ sh:path bp:flowsTo ; sh:node bp:ActiveBehaviourOrStrategy ] ]
+        [ sh:class bp:WorkPackage      ; sh:property [ sh:path bp:flowsTo ; sh:node bp:PlanStep ] ]
+        [ sh:class bp:Milestone        ; sh:property [ sh:path bp:flowsTo ; sh:node bp:PlanStep ] ]
+        [ sh:class bp:TargetState      ; sh:property [ sh:path bp:flowsTo ; sh:node bp:PlanStep ] ]
+    ) .
+
+bp:SpecializesShape a sh:NodeShape ;
+    rdfs:label "specializes"@en ;
+    sh:targetSubjectsOf bp:specializes ;
+    sh:message "A specialisation and what it specialises are the same kind of element, or one kind is a sub-kind of the other: a container specialises a container, an agreement an information object. Groupings are exempt."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "{$this} specialises {?other}, which is not of the same class."@en ;
+        sh:prefixes bp: ;
+        sh:select """
+            SELECT $this ?other WHERE {
+                $this bp:specializes ?other .
+                FILTER NOT EXISTS { $this a bp:Grouping }
+                FILTER NOT EXISTS { ?other a bp:Grouping }
+                ?other a ?type .
+                FILTER (STRSTARTS(STR(?type), "https://blueprinting.dlab5.net/ns#"))
+                FILTER NOT EXISTS { $this a ?type }
+                $this a ?own .
+                FILTER (STRSTARTS(STR(?own), "https://blueprinting.dlab5.net/ns#"))
+                FILTER NOT EXISTS { ?other a ?own }
+            }
+        """ ;
+    ] .
+
+bp: sh:declare [ sh:prefix "bp" ; sh:namespace "https://blueprinting.dlab5.net/ns#"^^xsd:anyURI ] .
+
+# ────────────────────────────────────────────────────────────
+# § Elements
+# ────────────────────────────────────────────────────────────
+
+bp:ElementShape a sh:NodeShape ;
+    rdfs:label "element"@en ;
+    sh:targetClass bp:Element ;
+    sh:property [
+        sh:path <http://purl.org/dc/terms/identifier> ;
+        sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:pattern "^[A-Za-z0-9._~-]+$" ;
+        sh:message "Every element has exactly one id, made of characters that need no escaping in an IRI."@en ;
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "Every element has exactly one name."@en ;
+    ] ;
+    sh:property [
+        sh:path bp:realm ;
+        sh:maxCount 1 ;
+        sh:in ( bp:BusinessRealm bp:ApplicationRealm bp:TechnologyRealm bp:PhysicalRealm ) ;
+    ] .
+
+bp:RealmRequiredShape a sh:NodeShape ;
+    rdfs:label "realm required"@en ;
+    sh:targetClass bp:Process , bp:Interaction , bp:Event , bp:Function , bp:Service ,
+                   bp:Interface , bp:Collaboration , bp:InformationObject ;
+    sh:property [
+        sh:path bp:realm ;
+        sh:minCount 1 ;
+        sh:in ( bp:BusinessRealm bp:ApplicationRealm bp:TechnologyRealm ) ;
+        sh:message "This kind of element exists in more than one realm, so it must say which: business, application or technology."@en ;
+    ] .
+
+bp:NetworkRealmShape a sh:NodeShape ;
+    rdfs:label "network realm"@en ;
+    sh:targetClass bp:Network ;
+    sh:property [
+        sh:path bp:realm ;
+        sh:in ( bp:TechnologyRealm bp:PhysicalRealm ) ;
+        sh:message "A network carries data (technology) or goods and energy (physical). Absent means technology."@en ;
+    ] .
+
+bp:RelationshipShape a sh:NodeShape ;
+    rdfs:label "relationship description"@en ;
+    sh:targetClass bp:Relationship ;
+    sh:property [ sh:path <http://purl.org/dc/terms/identifier> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path bp:source ; sh:minCount 1 ; sh:maxCount 1 ; sh:class bp:Element ] ;
+    sh:property [ sh:path bp:target ; sh:minCount 1 ; sh:maxCount 1 ; sh:class bp:Element ] ;
+    sh:property [
+        sh:path bp:relationshipType ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( bp:composedOf bp:aggregates bp:performs bp:realizes bp:serves bp:accesses
+                bp:influences bp:triggers bp:flowsTo bp:specializes bp:relatesTo ) ;
+    ] ;
+    sh:property [
+        sh:path bp:accessMode ; sh:maxCount 1 ;
+        sh:in ( bp:Read bp:Write bp:ReadWrite ) ;
+    ] .
+
+bp:PropertyShape a sh:NodeShape ;
+    rdfs:label "property"@en ;
+    sh:targetClass bp:Property ;
+    sh:property [ sh:path bp:propertyKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path bp:propertyValue ; sh:minCount 1 ; sh:maxCount 1 ] .
