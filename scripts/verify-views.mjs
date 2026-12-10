@@ -73,11 +73,11 @@ await compilesAndRenders(
   toD2({
     projectSlug: "x",
     elements: [
-      { id: "a", type: "ApplicationComponent", name: 'The "billing" service: v2 {beta}', properties: {} },
-      { id: "b", type: "Node", name: "host-01.example.com", properties: {} },
+      { id: "a", type: "Container", name: 'The "billing" service: v2 {beta}', properties: {} },
+      { id: "b", type: "DeploymentNode", name: "host-01.example.com", properties: {} },
     ],
     relationships: [
-      { id: "r", type: "serving", source: "b", target: "a", name: "hosts; runs", properties: {} },
+      { id: "r", type: "serves", source: "b", target: "a", name: "hosts; runs", properties: {} },
     ],
   }),
   "names containing d2's own delimiters"

@@ -112,8 +112,13 @@ const model = parseAbox(contents["model.ttl"], sourceSlug);
 // The manifest names model.ttl authoritative, so model.xml must be derivable
 // from it. Carrying two representations without checking they agree would give
 // the bundle two sources of truth and no way to tell which one was used.
+// A bundle migrated to bp-core carries no model.xml (scripts/migrate-to-bp-core
+// drops it, because the old one was the ArchiMate source, not a derivation of
+// the new Turtle). Then there is nothing to compare, and nothing is lost:
+// export derives it again.
+const hasXml = contents["model.xml"] !== undefined;
 const rederived = toOpenExchange(model, { name: product.name });
-if (rederived !== contents["model.xml"]) {
+if (hasXml && rederived !== contents["model.xml"]) {
   console.error(
     "model.xml is not what model.ttl produces — the bundle has two different " +
       "models in it. model.ttl is authoritative (MANIFEST.authoritative), so " +
@@ -136,9 +141,13 @@ console.log(
 );
 console.log(
   `  model         ${model.elements.length} elements, ` +
-    `${model.relationships.length} relationships, ArchiMate ${model.languageVersion}`
+    `${model.relationships.length} relationships, ${model.languageVersion}` +
+    (model.migratedFrom ? ` (read from ${model.migratedFrom})` : "")
 );
-console.log(`  checksums     ok, and model.xml matches model.ttl`);
+console.log(
+  `  checksums     ok` +
+    (hasXml ? ", and model.xml matches model.ttl" : ", no model.xml (migrated bundle; it is derived on export)")
+);
 const bundledDocuments = manifest.documents ?? [];
 console.log(
   `  documents     ${bundledDocuments.length} carried` +

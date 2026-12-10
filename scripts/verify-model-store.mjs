@@ -64,7 +64,7 @@ const model = {
     { id: "d1", type: "Deliverable", name: "Shell", properties: {} },
   ],
   relationships: [
-    { id: "r1", type: "realization", source: "wp1", target: "d1", properties: {} },
+    { id: "r1", type: "realizes", source: "wp1", target: "d1", properties: {} },
   ],
 };
 

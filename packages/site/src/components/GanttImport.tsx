@@ -81,12 +81,12 @@ export function GanttImport({
 
       <p className="bp-muted bp-import__note">
         One way, and lossy. A Gantt is a schedule; this model is a schedule plus
-        the structure that gives it meaning. Sections arrive as Plateaus, tasks
-        as Work Packages and milestones as Implementation Events —{" "}
+        the structure that gives it meaning. Sections arrive as Target States, tasks
+        as Work Packages and milestones as Milestones —{" "}
         <strong>Deliverables and Gaps cannot be expressed in Mermaid and will
-        not appear.</strong> Imported work attaches to its plateau directly,
-        which validation flags as a derived relationship; adding the
-        Deliverables it stands in for is what clears that.
+        not appear.</strong> Imported work attaches to its target state directly;
+        adding the Deliverables it stands in for makes the plan say what
+        each piece of work actually produces.
       </p>
 
       <label className="bp-field">
@@ -107,7 +107,7 @@ export function GanttImport({
       {ok && (
         <>
           <p className="bp-import__summary">
-            {ok.sections} plateau{ok.sections === 1 ? "" : "s"}, {ok.tasks} work
+            {ok.sections} target state{ok.sections === 1 ? "" : "s"}, {ok.tasks} work
             package{ok.tasks === 1 ? "" : "s"}, {ok.milestones} milestone
             {ok.milestones === 1 ? "" : "s"}.
           </p>

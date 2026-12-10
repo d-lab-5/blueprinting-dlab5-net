@@ -8,8 +8,8 @@
 The ArchiMate 3.2 metamodel as OWL, plus the machine-readable relationship
 matrix. Until ADR-0016 it was the semantic backbone of the platform; it is now
 kept for the ArchiMate exchange adapter and for `verify:bp-core`, which checks
-the bp-core shapes against its matrix. The metamodel is generated from it
-until the second pull request of slice 1 moves generation to bp-core.
+the bp-core shapes against its matrix. The metamodel is generated from
+`core/` and `overlay/` now, not from these files.
 
 ## What is here
 
@@ -22,10 +22,9 @@ until the second pull request of slice 1 moves generation to bp-core.
 
 ## Why it is vendored rather than a submodule
 
-`packages/metamodel` is **generated** from these files by
-`scripts/gen-metamodel.mjs`, and the generated TypeScript is committed. Amplify
-Hosting therefore needs neither these files nor an RDF toolchain at build time,
-and a build can never drift because upstream moved. Vendoring a pinned copy
+Until ADR-0016 `packages/metamodel` was generated from these files; today
+only `verify:bp-core` and the mapping tests read them, so a check can never
+drift because upstream moved. Vendoring a pinned copy
 also keeps the provenance visible in the diff, which a submodule pointer does
 not.
 
@@ -33,13 +32,12 @@ not.
 
 ```bash
 node scripts/update-ontology.mjs        # fetches HEAD, rewrites .pinned-commit
-npm run gen:metamodel                   # regenerate
-npm test -w @dlab5/archimate-metamodel  # the matrix assertions must still hold
-git diff packages/metamodel/src/generated   # review what the upgrade changed
+npm test -w @dlab5/archimate-metamodel  # every direct ArchiMate cell is still allowed
+npm run verify:bp-core                  # and the shapes still accept it
 ```
 
-Treat a change to the generated matrix as a semantic change, not a dependency
-bump: it can make a previously valid model invalid.
+A new upstream matrix can only show where bp-core is now stricter than
+ArchiMate; it never changes what bp-core allows.
 
 ## Not vendored (yet)
 

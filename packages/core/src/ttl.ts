@@ -1,6 +1,7 @@
 import { DataFactory, Parser, Store, Writer } from "n3";
-import type { Quad_Object, Quad_Subject } from "n3";
+import type { Quad, Quad_Object, Quad_Subject } from "n3";
 import {
+  ELEMENTS,
   LANGUAGE_VERSION,
   isElementType,
   isRelationshipType,
@@ -10,19 +11,22 @@ import type {
   RelationshipTypeId,
 } from "@dlab5/archimate-metamodel";
 import {
-  AM,
-  ARCHIMATE_NS,
   BP,
   BP_NS,
+  DCT,
+  DCT_NS,
+  RDFS_LABEL,
+  RDFS_NS,
   RDF_TYPE,
-  archimateLocalName,
+  bpIri,
+  bpLocalName,
   elementIri,
   idFromIri,
   instanceBase,
   relationshipIri,
-  typeIri,
   uniqueId,
 } from "./iri.js";
+import { migrateArchimateQuads, usesArchimate } from "./archimate/migrate.js";
 import type { AbElement, AbModel, AbRelationship, Properties } from "./types.js";
 
 const { namedNode, literal, blankNode } = DataFactory;
@@ -34,12 +38,12 @@ const { namedNode, literal, blankNode } = DataFactory;
 /**
  * Serialises a model to Turtle.
  *
- * Each relationship is written twice, and deliberately so (ADR-0005): the
- * plain `<source> archimate:<type> <target>` triple is the ArchiMate-faithful
- * statement any consumer reads, and a descriptor resource typed
- * `archimate:Relationship` carries the identity and metadata a plain triple
- * cannot. RDF-Star would have been the ontology's preferred way to attach that
- * metadata, but N3.js discards it silently.
+ * Written in bp-core (ADR-0016). Each relationship is written twice, and
+ * deliberately so (ADR-0005): the plain `<source> bp:<relationship> <target>`
+ * triple is the statement any consumer reads, and a descriptor resource typed
+ * `bp:Relationship` carries the identity and metadata a plain triple cannot.
+ * RDF-Star would be the obvious way to attach that metadata, but N3.js
+ * discards it silently.
  */
 export function serializeAbox(model: AbModel): Promise<string> {
   // No `bpi:` prefix is declared. Instance IRIs carry a path — .../<Type>/<id>
@@ -47,8 +51,9 @@ export function serializeAbox(model: AbModel): Promise<string> {
   // them in full regardless. Declaring a prefix nothing uses is just noise.
   const writer = new Writer({
     prefixes: {
-      archimate: ARCHIMATE_NS,
       bp: BP_NS,
+      dcterms: DCT_NS,
+      rdfs: RDFS_NS,
     },
   });
 
@@ -71,18 +76,18 @@ export function serializeAbox(model: AbModel): Promise<string> {
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       const node = blankNode(`p-${scope}-${i}`);
-      writer.addQuad(subject, namedNode(AM.hasProperty), node);
-      writer.addQuad(node, namedNode(RDF_TYPE), namedNode(AM.Property));
-      writer.addQuad(node, namedNode(AM.propertyKey), literal(key));
-      writer.addQuad(node, namedNode(AM.propertyValue), literal(properties[key]));
+      writer.addQuad(subject, namedNode(BP.hasProperty), node);
+      writer.addQuad(node, namedNode(RDF_TYPE), namedNode(BP.Property));
+      writer.addQuad(node, namedNode(BP.propertyKey), literal(key));
+      writer.addQuad(node, namedNode(BP.propertyValue), literal(properties[key]));
     }
   };
 
   // The model stamps the language version it conforms to.
   //
   // Without it, a .ttl read back in five years is ambiguous: the element types
-  // alone do not say which edition of ArchiMate they came from, and an export
-  // to a versioned interchange format has nothing to declare. Written on the
+  // alone do not say which edition of the language they came from, and an
+  // export to a versioned interchange format has nothing to declare. Written on the
   // model resource rather than on each element — it is a property of the
   // document, not of anything in it.
   writer.addQuad(
@@ -92,16 +97,20 @@ export function serializeAbox(model: AbModel): Promise<string> {
   );
 
   for (const el of [...model.elements].sort((a, b) => a.id.localeCompare(b.id))) {
-    const subject = namedNode(elementIri(model.projectSlug, el.type, el.id));
-    writer.addQuad(subject, namedNode(RDF_TYPE), namedNode(typeIri(el.type)));
-    writer.addQuad(subject, namedNode(AM.identifier), literal(el.id));
-    writer.addQuad(subject, namedNode(AM.name), literal(el.name));
+    const kind = ELEMENTS[el.type];
+    const subject = namedNode(elementIri(model.projectSlug, kind.cls, el.id));
+    writer.addQuad(subject, namedNode(RDF_TYPE), namedNode(bpIri(kind.cls)));
+    writer.addQuad(subject, namedNode(DCT.identifier), literal(el.id));
+    writer.addQuad(subject, namedNode(RDFS_LABEL), literal(el.name));
     if (el.documentation) {
       writer.addQuad(
         subject,
-        namedNode(AM.documentation),
+        namedNode(DCT.description),
         literal(el.documentation)
       );
+    }
+    if (kind.realm) {
+      writer.addQuad(subject, namedNode(BP.realm), namedNode(REALM[kind.realm]));
     }
     propertyQuads(subject, `e-${el.id}`, el.properties);
   }
@@ -119,33 +128,33 @@ export function serializeAbox(model: AbModel): Promise<string> {
     if (!source || !target) continue;
 
     const sourceNode = namedNode(
-      elementIri(model.projectSlug, source.type, source.id)
+      elementIri(model.projectSlug, ELEMENTS[source.type].cls, source.id)
     );
     const targetNode = namedNode(
-      elementIri(model.projectSlug, target.type, target.id)
+      elementIri(model.projectSlug, ELEMENTS[target.type].cls, target.id)
     );
 
-    writer.addQuad(sourceNode, namedNode(typeIri(rel.type)), targetNode);
+    writer.addQuad(sourceNode, namedNode(bpIri(rel.type)), targetNode);
 
     const descriptor = namedNode(
       relationshipIri(model.projectSlug, rel.type, rel.id)
     );
-    writer.addQuad(descriptor, namedNode(RDF_TYPE), namedNode(AM.Relationship));
-    writer.addQuad(descriptor, namedNode(AM.identifier), literal(rel.id));
+    writer.addQuad(descriptor, namedNode(RDF_TYPE), namedNode(BP.Relationship));
+    writer.addQuad(descriptor, namedNode(DCT.identifier), literal(rel.id));
     writer.addQuad(
       descriptor,
       namedNode(BP.relationshipType),
-      namedNode(typeIri(rel.type))
+      namedNode(bpIri(rel.type))
     );
     writer.addQuad(descriptor, namedNode(BP.source), sourceNode);
     writer.addQuad(descriptor, namedNode(BP.target), targetNode);
     if (rel.name) {
-      writer.addQuad(descriptor, namedNode(AM.name), literal(rel.name));
+      writer.addQuad(descriptor, namedNode(RDFS_LABEL), literal(rel.name));
     }
     if (rel.documentation) {
       writer.addQuad(
         descriptor,
-        namedNode(AM.documentation),
+        namedNode(DCT.description),
         literal(rel.documentation)
       );
     }
@@ -165,10 +174,10 @@ export function serializeAbox(model: AbModel): Promise<string> {
 
 function readProperties(store: Store, subject: Quad_Subject): Properties {
   const out: Properties = {};
-  for (const q of store.getQuads(subject, namedNode(AM.hasProperty), null, null)) {
+  for (const q of store.getQuads(subject, namedNode(BP.hasProperty), null, null)) {
     const node = q.object as Quad_Subject;
-    const key = store.getObjects(node, namedNode(AM.propertyKey), null)[0];
-    const value = store.getObjects(node, namedNode(AM.propertyValue), null)[0];
+    const key = store.getObjects(node, namedNode(BP.propertyKey), null)[0];
+    const value = store.getObjects(node, namedNode(BP.propertyValue), null)[0];
     if (key && value) out[key.value] = value.value;
   }
   return out;
@@ -194,11 +203,23 @@ function firstLiteral(
  * decoration (ADR-0005). A descriptor with no matching triple is ignored; a
  * triple with no descriptor still produces a relationship, with an id derived
  * from its endpoints. That asymmetry is what lets a hand-edited or externally
- * generated file — one that knows nothing about `bp:` — round-trip correctly,
- * just with regenerated ids.
+ * generated file with no descriptors round-trip correctly, just with
+ * regenerated ids.
+ *
+ * A file still in ArchiMate 3.2 terms is migrated on the way in, through the
+ * same mapping the bundle migration uses (ADR-0016), and reports
+ * `migratedFrom`. Saving it writes bp-core, so a product moves to the new
+ * language the first time anyone saves it, and none breaks before then.
  */
 export function parseAbox(turtle: string, projectSlug: string): AbModel {
-  const store = new Store(new Parser().parse(turtle));
+  let quads: Quad[] = new Parser().parse(turtle);
+  let migratedFrom: string | undefined;
+  if (usesArchimate(quads)) {
+    const migrated = migrateArchimateQuads(quads);
+    quads = migrated.quads;
+    migratedFrom = `ArchiMate ${migrated.report.from ?? "3.2"}`;
+  }
+  const store = new Store(quads);
 
   /* -- elements ----------------------------------------------------------- */
 
@@ -206,18 +227,22 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
   const idByIri = new Map<string, string>();
 
   for (const q of store.getQuads(null, namedNode(RDF_TYPE), null, null)) {
-    const local = archimateLocalName(q.object.value);
-    if (!local || !isElementType(local)) continue;
-
+    const cls = bpLocalName(q.object.value);
+    if (!cls) continue;
     const subject = q.subject as Quad_Subject;
+    if (idByIri.has(subject.value)) continue;
+    const realmIri = firstLiteral(store, subject, BP.realm);
+    const kind = kindOf(cls, realmIri);
+    if (!kind) continue;
+
     const id =
-      firstLiteral(store, subject, AM.identifier) ?? idFromIri(subject.value);
+      firstLiteral(store, subject, DCT.identifier) ?? idFromIri(subject.value);
 
     elements.push({
       id,
-      type: local as ElementTypeId,
-      name: firstLiteral(store, subject, AM.name) ?? id,
-      documentation: firstLiteral(store, subject, AM.documentation),
+      type: kind,
+      name: firstLiteral(store, subject, RDFS_LABEL) ?? id,
+      documentation: firstLiteral(store, subject, DCT.description),
       properties: readProperties(store, subject),
     });
     idByIri.set(subject.value, id);
@@ -238,11 +263,11 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
   for (const q of store.getQuads(
     null,
     namedNode(RDF_TYPE),
-    namedNode(AM.Relationship),
+    namedNode(BP.Relationship),
     null
   )) {
     const subject = q.subject as Quad_Subject;
-    const type = archimateLocalName(
+    const type = bpLocalName(
       firstLiteral(store, subject, BP.relationshipType) ?? ""
     );
     const source = firstLiteral(store, subject, BP.source);
@@ -250,9 +275,9 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
     if (!type || !source || !target) continue;
 
     descriptors.set(key(type, source, target), {
-      id: firstLiteral(store, subject, AM.identifier) ?? idFromIri(subject.value),
-      name: firstLiteral(store, subject, AM.name),
-      documentation: firstLiteral(store, subject, AM.documentation),
+      id: firstLiteral(store, subject, DCT.identifier) ?? idFromIri(subject.value),
+      name: firstLiteral(store, subject, RDFS_LABEL),
+      documentation: firstLiteral(store, subject, DCT.description),
       properties: readProperties(store, subject),
     });
   }
@@ -263,7 +288,7 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
   const usedIds = new Set<string>();
 
   for (const q of store.getQuads(null, null, null, null)) {
-    const local = archimateLocalName(q.predicate.value);
+    const local = bpLocalName(q.predicate.value);
     if (!local || !isRelationshipType(local)) continue;
 
     const sourceId = idByIri.get(q.subject.value);
@@ -304,8 +329,37 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
 
   return {
     projectSlug,
-    languageVersion: stamped ?? LANGUAGE_VERSION,
+    // A migrated model is a bp-core model now; where it came from is kept
+    // separately, so a caller can say so.
+    languageVersion: migratedFrom ? LANGUAGE_VERSION : stamped ?? LANGUAGE_VERSION,
+    ...(migratedFrom ? { migratedFrom } : {}),
     elements,
     relationships,
   };
+}
+
+const REALM: Record<string, string> = {
+  business: `${BP_NS}BusinessRealm`,
+  application: `${BP_NS}ApplicationRealm`,
+  technology: `${BP_NS}TechnologyRealm`,
+  physical: `${BP_NS}PhysicalRealm`,
+};
+const REALM_BY_IRI: Record<string, string> = Object.fromEntries(
+  Object.entries(REALM).map(([k, v]) => [v, k])
+);
+
+/**
+ * The element kind for a bp-core class and realm IRI, or null when the pair
+ * names no kind (a category, a bookkeeping class, a missing realm).
+ *
+ * A Network without a realm is a technology network, which is what the shapes
+ * say absence means; any other realm-qualified class without one is not read,
+ * rather than guessed.
+ */
+function kindOf(cls: string, realmIri: string | undefined): ElementTypeId | null {
+  if (isElementType(cls)) return cls;
+  const realm = realmIri ? REALM_BY_IRI[realmIri] : cls === "Network" ? "technology" : undefined;
+  if (!realm) return null;
+  const kind = `${realm[0].toUpperCase()}${realm.slice(1)}${cls}`;
+  return isElementType(kind) ? kind : null;
 }

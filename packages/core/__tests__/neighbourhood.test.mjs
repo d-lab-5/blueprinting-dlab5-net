@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 
 import { MAX_DEPTH, neighbourhood } from "../dist/index.js";
 
-const el = (id) => ({ id, type: "ApplicationComponent", name: id, properties: {} });
+const el = (id) => ({ id, type: "Container", name: id, properties: {} });
 const rel = (id, source, target) => ({
   id,
-  type: "serving",
+  type: "serves",
   source,
   target,
   properties: {},

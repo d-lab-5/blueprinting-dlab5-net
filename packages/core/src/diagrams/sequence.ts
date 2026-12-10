@@ -42,9 +42,11 @@ function alias(id: string): string {
   return `p_${id.replace(/[^A-Za-z0-9_]/g, "_")}`;
 }
 
+// Behaviour, or anything bp-core types as a gUFO event: a work package is
+// planned work that happens, so a chain of them is a legitimate flow.
 const isBehaviour = (el: AbElement) =>
-  (ELEMENTS[el.type].aspect ?? "").includes("Behavior") ||
-  (ELEMENTS[el.type].aspect ?? "").includes("Behaviour");
+  (ELEMENTS[el.type].aspect ?? "").includes("Behaviour") ||
+  ELEMENTS[el.type].occurrent;
 
 const isActiveStructure = (el: AbElement) =>
   (ELEMENTS[el.type].aspect ?? "").includes("ActiveStructure");
@@ -65,7 +67,7 @@ export function toMermaidSequence(
   // sequence diagram needs.
   const performerOf = new Map<string, AbElement>();
   for (const rel of model.relationships) {
-    if (rel.type !== "assignment") continue;
+    if (rel.type !== "performs") continue;
     const performer = byId.get(rel.source);
     const behaviour = byId.get(rel.target);
     if (!performer || !behaviour) continue;
@@ -76,7 +78,7 @@ export function toMermaidSequence(
 
   // The steps: triggering and flow between two behaviours.
   const steps = model.relationships.filter((rel) => {
-    if (rel.type !== "triggering" && rel.type !== "flow") return false;
+    if (rel.type !== "triggers" && rel.type !== "flowsTo") return false;
     const from = byId.get(rel.source);
     const to = byId.get(rel.target);
     return Boolean(from && to && isBehaviour(from) && isBehaviour(to));
@@ -173,7 +175,7 @@ export function toMermaidSequence(
     const to = participantOf(step.to);
     // Dashed for flow, solid for triggering: flow carries something, a trigger
     // only starts something.
-    const arrow = step.type === "flow" ? "-->>" : "->>";
+    const arrow = step.type === "flowsTo" ? "-->>" : "->>";
     const behaviour = byId.get(step.to)!;
     // When nothing is assigned to a behaviour it stands as its own
     // participant, and naming the message after it would just repeat the

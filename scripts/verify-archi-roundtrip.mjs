@@ -92,7 +92,7 @@ check(
   `${after.model.relationships.length} vs ${before.relationships.length}`
 );
 check(after.warnings.length === 0, "nothing is skipped on re-import", JSON.stringify(after.warnings));
-check(!hasErrors(validateModel(after.model)), "still legal ArchiMate afterwards");
+check(!hasErrors(validateModel(after.model)), "still a valid bp-core model afterwards");
 
 const names = (m) => new Set(m.elements.map((e) => e.name));
 const lost = [...names(before)].filter((n) => !names(after.model).has(n));
@@ -106,7 +106,7 @@ check(
   "relationship types survive"
 );
 
-// The payoff for putting the schedule in ArchiMate Properties rather than
+// The payoff for putting the schedule in model properties (ArchiMate Properties in the XML) rather than
 // inventing fields: it comes back.
 const pick = (m, name) => m.elements.find((e) => e.name === name);
 const a = pick(before, "WP1 Foundation");

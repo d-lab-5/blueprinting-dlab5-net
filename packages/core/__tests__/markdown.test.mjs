@@ -102,7 +102,8 @@ test("a relationship gets an endpoint-derived id, so re-import matches it", () =
   assert.equal(r.relationships, 1);
   const [rel] = r.model.relationships;
   // The scheme used by ttl.ts, RoadmapEditor and the MCP tools.
-  assert.equal(rel.id, "cfo-influence-cost-per-txn");
+  // ArchiMate's "influence" is read as bp-core's "influences" (ADR-0016).
+  assert.equal(rel.id, "cfo-influences-cost-per-txn");
   assert.equal(rel.source, "cfo");
   assert.equal(rel.target, "cost-per-txn");
 });
@@ -120,7 +121,7 @@ test("a relationship may be declared before the elements it names", () => {
   assert.deepEqual(r.skipped, []);
 });
 
-test("a relationship ArchiMate forbids is rejected, and says why", () => {
+test("a relationship bp-core forbids is rejected, and says why", () => {
   // An agent will occasionally propose one. It has to surface as a rejected
   // annotation rather than a corrupt model.
   const r = read(`<!-- am element type=Stakeholder id=cfo -->
@@ -129,11 +130,12 @@ test("a relationship ArchiMate forbids is rejected, and says why", () => {
 <!-- am element type=Driver id=cost -->
 ## Cost
 
-<!-- am rel type=composition from=cost to=cfo -->
+<!-- am rel type=realizes from=cfo to=cost -->
 `);
+  // A stakeholder is a point of view; it realises nothing.
   assert.equal(r.relationships, 0);
   assert.equal(r.skipped.length, 1);
-  assert.match(r.skipped[0].reason, /does not allow composition from Driver to Stakeholder/);
+  assert.match(r.skipped[0].reason, /does not allow realizes from Stakeholder to Driver/);
 });
 
 test("an endpoint outside the document is kept, for validateModel to judge", () => {
@@ -165,7 +167,7 @@ test("a type the metamodel does not have is refused", () => {
 ## CFO
 `);
   assert.equal(r.elements, 0);
-  assert.match(r.skipped[0].reason, /not an ArchiMate element type/);
+  assert.match(r.skipped[0].reason, /not an element type/);
 });
 
 test("the same id twice in one document is refused the second time", () => {

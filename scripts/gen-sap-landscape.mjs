@@ -18,7 +18,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { serializeAbox } from "@dlab5/blueprint-core";
-import { isAllowed, isElementType } from "@dlab5/archimate-metamodel";
+import { isAllowed, isElementType, LANGUAGE_VERSION } from "@dlab5/archimate-metamodel";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(ROOT, "docs/knowledge/sap-landscape.ttl");
@@ -73,20 +73,20 @@ const ELEMENTS = [
 
   // User interface
   ["sapui5", "SystemSoftware", "SAPUI5", "The JavaScript runtime SAP Fiori applications are built on.", "sap-sapui5", "sap-ui"],
-  ["fiori-elements", "ApplicationComponent", "SAP Fiori Elements", "Applications generated from annotations rather than written screen by screen.", "sap-fiori-tools", "sap-ui"],
-  ["cap", "ApplicationComponent", "SAP Cloud Application Programming Model", "The Node.js and Java framework for building services on BTP.", "sap-cap-capire", "sap-ui"],
-  ["sac-widget", "ApplicationComponent", "SAC Custom Widget", "Extension point for visualisations SAP Analytics Cloud does not provide.", "sap-sac-custom-widget", "sap-ui"],
+  ["fiori-elements", "Container", "SAP Fiori Elements", "Applications generated from annotations rather than written screen by screen.", "sap-fiori-tools", "sap-ui"],
+  ["cap", "Container", "SAP Cloud Application Programming Model", "The Node.js and Java framework for building services on BTP.", "sap-cap-capire", "sap-ui"],
+  ["sac-widget", "Container", "SAC Custom Widget", "Extension point for visualisations SAP Analytics Cloud does not provide.", "sap-sac-custom-widget", "sap-ui"],
 
   // AI
   ["ai-core", "TechnologyService", "SAP AI Core", "Runs training and inference workloads for SAP applications.", "sap-ai-core", "sap-ai"],
-  ["cloud-sdk-ai", "ApplicationComponent", "SAP Cloud SDK for AI", "The client libraries applications reach AI Core and generative models through.", "sap-cloud-sdk-ai", "sap-ai"],
+  ["cloud-sdk-ai", "Container", "SAP Cloud SDK for AI", "The client libraries applications reach AI Core and generative models through.", "sap-cloud-sdk-ai", "sap-ai"],
   ["rpt1", "SystemSoftware", "SAP-RPT-1-OSS", "An open-source tabular prediction model, used for classification and regression over SAP business data.", "sap-rpt1", "sap-ai"],
 
   // Developer tooling
-  ["bas", "ApplicationComponent", "Business Application Studio", "The hosted development environment for BTP applications.", "sap-btp-business-application-studio", "sap-tooling"],
-  ["hana-cli", "ApplicationComponent", "HANA CLI", "Command-line access to HANA Cloud for development and deployment.", "sap-hana-cli", "sap-tooling"],
-  ["ui5-cli", "ApplicationComponent", "UI5 CLI", "Builds and serves SAPUI5 applications.", "sap-sapui5-cli", "sap-tooling"],
-  ["ui5-linter", "ApplicationComponent", "UI5 Linter", "Checks SAPUI5 code against the rules for current and future UI5 versions.", "sap-sapui5-linter", "sap-tooling"],
+  ["bas", "Container", "Business Application Studio", "The hosted development environment for BTP applications.", "sap-btp-business-application-studio", "sap-tooling"],
+  ["hana-cli", "Container", "HANA CLI", "Command-line access to HANA Cloud for development and deployment.", "sap-hana-cli", "sap-tooling"],
+  ["ui5-cli", "Container", "UI5 CLI", "Builds and serves SAPUI5 applications.", "sap-sapui5-cli", "sap-tooling"],
+  ["ui5-linter", "Container", "UI5 Linter", "Checks SAPUI5 code against the rules for current and future UI5 versions.", "sap-sapui5-linter", "sap-tooling"],
 ];
 
 /** `[whole, part]`, where the part genuinely ships inside the whole. */
@@ -125,7 +125,7 @@ for (const [id, type, name, documentation, skill, group] of ELEMENTS) {
   });
   relationships.push({
     id: `${group}-aggregation-${id}`,
-    type: "aggregation",
+    type: "aggregates",
     source: group,
     target: id,
     properties: {},
@@ -135,12 +135,12 @@ for (const [id, type, name, documentation, skill, group] of ELEMENTS) {
 const typeOf = new Map(elements.map((e) => [e.id, e.type]));
 for (const [whole, part] of PART_OF) {
   const [a, b] = [typeOf.get(whole), typeOf.get(part)];
-  if (!isAllowed(a, "composition", b)) {
+  if (!isAllowed(a, "composedOf", b)) {
     throw new Error(`composition ${a} -> ${b} is not permitted`);
   }
   relationships.push({
     id: `${whole}-composition-${part}`,
-    type: "composition",
+    type: "composedOf",
     source: whole,
     target: part,
     properties: {},
@@ -149,7 +149,7 @@ for (const [whole, part] of PART_OF) {
 
 const ttl = await serializeAbox({
   projectSlug: "sap-landscape",
-  languageVersion: "3.2",
+  languageVersion: LANGUAGE_VERSION,
   elements,
   relationships,
 });

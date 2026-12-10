@@ -140,13 +140,13 @@ export function describeForScaffold(
   // elements say why and when, not what is deployed, and putting them in the
   // description skews the template match towards the wrong references.
   const DRAWN = new Set([
-    "ApplicationComponent",
+    "Container",
     "ApplicationService",
     "SystemSoftware",
     "TechnologyService",
-    "Node",
+    "DeploymentNode",
     "Device",
-    "DataObject",
+    "ApplicationInformationObject",
     "Artifact",
     "BusinessProcess",
   ]);

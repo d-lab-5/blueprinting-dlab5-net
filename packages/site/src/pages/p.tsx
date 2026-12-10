@@ -208,8 +208,8 @@ const ProjectPage: React.FC<PageProps> = ({ location }) => {
               <p className="bp-lede">
                 Every entry is an element of this model, not a copy of one — so
                 a component cannot sit at ADOPT here while the architecture
-                says otherwise. Quadrants are Groupings; the ring is an
-                ArchiMate Property.
+                says otherwise. Quadrants are Groupings; the ring is a model
+                property.
               </p>
               <RadarChart model={model} />
             </>
@@ -362,16 +362,16 @@ function Releases({
     [model, title]
   );
 
-  const plateaus = model.elements.filter((e) => e.type === "Plateau").length;
+  const plateaus = model.elements.filter((e) => e.type === "TargetState").length;
 
   if (plateaus === 0) {
     return (
       <div className="bp-empty">
-        <p>This product has no plateaus.</p>
+        <p>This product has no target states.</p>
         <p className="bp-muted">
-          A plateau is a stable, frozen baseline — the state the architecture
+          A target state is a stable, frozen baseline — the state the architecture
           reaches when a batch of work lands. Add one on the Roadmap tab and
-          point a work package at it with a <code>realization</code>
+          point a work package at it with a <code>realizes</code>
           relationship, and the train appears here.
         </p>
       </div>
@@ -382,10 +382,10 @@ function Releases({
     <>
       <h2>Release train</h2>
       <p className="bp-lede">
-        Each commit on the trunk is a <strong>Plateau</strong> — a frozen
+        Each commit on the trunk is a <strong>Target State</strong> — a frozen
         baseline. Each branch is a <strong>Work Package</strong>, merged back
         when it lands, tagged with the{" "}
-        <strong>Implementation Event</strong> it triggers. Nothing here reads a
+        <strong>Milestone</strong> it triggers. Nothing here reads a
         repository: it borrows git&rsquo;s vocabulary because a release train
         has git&rsquo;s shape.
       </p>
@@ -451,7 +451,7 @@ function Views({ model, title }: { model: AbModel; title: string }) {
    */
   const starts = React.useMemo(() => {
     const triggers = model.relationships.filter(
-      (r) => r.type === "triggering" || r.type === "flow"
+      (r) => r.type === "triggers" || r.type === "flowsTo"
     );
     const sources = new Set(triggers.map((r) => r.source));
     const targets = new Set(triggers.map((r) => r.target));
@@ -492,7 +492,7 @@ function Views({ model, title }: { model: AbModel; title: string }) {
       {kind === "structure" && (
         <>
       <p className="bp-lede">
-        Domains are containers in the standard ArchiMate colours, and a shape
+        Domains are containers in the standard layer colours Archi uses, and a shape
         follows the element&rsquo;s aspect: hexagon for motivation, rounded for
         behaviour, page for passive structure.
       </p>
@@ -574,7 +574,7 @@ function Views({ model, title }: { model: AbModel; title: string }) {
         <>
           <p className="bp-lede">
             Who does what, and what happens next. Participants come from the
-            assignment relationship — ArchiMate already records who performs
+            performs relationship — the model already records who performs
             each step, which is why this can be derived rather than drawn.
           </p>
 
@@ -620,7 +620,7 @@ function Blocks({
     <>
       <p className="bp-lede">
         Every block and every relationship in the palette is generated from the
-        ArchiMate specification, so a connection the language forbids is not
+        bp-core language and its shapes, so a connection the language forbids is not
         offered. Changes here are unsaved until you press Save above.
       </p>
       {warnings.length > 0 && (

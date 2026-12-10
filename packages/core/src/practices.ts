@@ -34,7 +34,7 @@ import type { Finding } from "./validate.js";
  * a statement that the modeller has not decided what the relationship actually
  * is. It is the only one — specialization and the rest all say something.
  */
-const VAGUE = new Set(["association"]);
+const VAGUE = new Set(["relatesTo"]);
 
 /**
  * Element types that represent a party.
@@ -43,8 +43,8 @@ const VAGUE = new Set(["association"]);
  * relationship that has been flattened into text.
  */
 const PARTY_TYPES = new Set<string>([
-  "BusinessActor",
-  "BusinessRole",
+  "Actor",
+  "Role",
   "BusinessCollaboration",
   "Stakeholder",
 ]);
@@ -111,7 +111,7 @@ function vagueRelations(model: AbModel): Finding[] {
             code: "vague-relationship",
             message:
               `"${source.name}" is associated with "${target.name}", but ` +
-              `ArchiMate defines something more precise between a ` +
+              `bp-core defines something more precise between a ` +
               `${ELEMENTS[source.type].label} and a ` +
               `${ELEMENTS[target.type].label}: ${direct.join(", ")}. An ` +
               `association where a specific relation exists usually means the ` +
@@ -123,7 +123,7 @@ function vagueRelations(model: AbModel): Finding[] {
             severity: "warning",
             code: "association-hides-an-element",
             message:
-              `"${source.name}" is associated with "${target.name}". ArchiMate ` +
+              `"${source.name}" is associated with "${target.name}". The language ` +
               `only relates a ${ELEMENTS[source.type].label} to a ` +
               `${ELEMENTS[target.type].label} through an intermediate element, ` +
               `so the association is standing in for something that has not ` +

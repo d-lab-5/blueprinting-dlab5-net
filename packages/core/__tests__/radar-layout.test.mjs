@@ -14,7 +14,7 @@ const model = {
     ...["adopt", "adopt", "trial", "assess", "hold"].flatMap((ring, i) =>
       [1, 2, 3, 4].map((q) => ({
         id: `e${q}-${i}`,
-        type: "ApplicationComponent",
+        type: "Container",
         name: `Entry ${q}.${i}`,
         properties: { radarRing: ring },
       }))
@@ -23,7 +23,7 @@ const model = {
   relationships: ["adopt", "adopt", "trial", "assess", "hold"].flatMap((_, i) =>
     [1, 2, 3, 4].map((q) => ({
       id: `r${q}-${i}`,
-      type: "aggregation",
+      type: "aggregates",
       source: `q${q}`,
       target: `e${q}-${i}`,
       properties: {},

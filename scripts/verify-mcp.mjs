@@ -90,7 +90,7 @@ try {
   const ok = await call("add_relationship", {
     project: slug,
     source: "migrate-the-ledger",
-    relationship: "realization",
+    relationship: "realizes",
     target: "migrated-ledger",
   });
   check(/Connected/.test(ok), "a permitted relationship is created", ok.trim());
@@ -100,12 +100,12 @@ try {
   const refused = await call("add_relationship", {
     project: slug,
     source: "migrated-ledger",
-    relationship: "realization",
+    relationship: "accesses",
     target: "migrate-the-ledger",
   });
   check(
     /does not permit/.test(refused),
-    "an ArchiMate-illegal relationship is REFUSED before writing"
+    "a relationship bp-core forbids is REFUSED before writing"
   );
   check(
     /Permitted the other way round|Permitted in that direction/.test(refused),
@@ -116,7 +116,7 @@ try {
   const stillValid = JSON.parse(await call("validate_model", { project: slug }));
   check(stillValid.valid === true, "the refusal left the model valid");
   check(
-    stillValid.archimate.filter((f) => f.severity === "error").length === 0,
+    stillValid.findings.filter((f) => f.severity === "error").length === 0,
     "no errors were written"
   );
 
@@ -125,7 +125,7 @@ try {
     type: "Wormhole",
     name: "Nope",
   });
-  check(/not an ArchiMate/.test(bogus), "an invented element type is refused");
+  check(/not an element type/.test(bogus), "an invented element type is refused");
 
   /* -- reading ------------------------------------------------------------ */
 
@@ -134,7 +134,7 @@ try {
   );
   check(found.length === 2, "query_elements filters by domain", `${found.length} found`);
   check(
-    found.some((e) => e.relationships.some((r) => r.includes("realization"))),
+    found.some((e) => e.relationships.some((r) => r.includes("realizes"))),
     "elements report their relationships"
   );
 

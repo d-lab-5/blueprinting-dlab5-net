@@ -52,17 +52,17 @@ const DOMAIN_FILL: Record<LayerId, string> = {
  * meaning rests on the shape alone.
  */
 const ARROW: Record<string, { style: string; head?: string }> = {
-  composition: { style: "  style.stroke-width: 2", head: "diamond" },
-  aggregation: { style: "  style.stroke-width: 2", head: "diamond" },
-  assignment: { style: "  style.stroke-width: 2" },
-  realization: { style: "  style.stroke-dash: 4", head: "triangle" },
-  serving: { style: "" },
-  access: { style: "  style.stroke-dash: 2" },
-  influence: { style: "  style.stroke-dash: 4" },
-  association: { style: "  style.stroke-dash: 1" },
-  triggering: { style: "" },
-  flow: { style: "  style.stroke-dash: 4" },
-  specialization: { style: "", head: "triangle" },
+  composedOf: { style: "  style.stroke-width: 2", head: "diamond" },
+  aggregates: { style: "  style.stroke-width: 2", head: "diamond" },
+  performs: { style: "  style.stroke-width: 2" },
+  realizes: { style: "  style.stroke-dash: 4", head: "triangle" },
+  serves: { style: "" },
+  accesses: { style: "  style.stroke-dash: 2" },
+  influences: { style: "  style.stroke-dash: 4" },
+  relatesTo: { style: "  style.stroke-dash: 1" },
+  triggers: { style: "" },
+  flowsTo: { style: "  style.stroke-dash: 4" },
+  specializes: { style: "", head: "triangle" },
 };
 
 /** D2 identifiers: no dots, no spaces, no quotes. */

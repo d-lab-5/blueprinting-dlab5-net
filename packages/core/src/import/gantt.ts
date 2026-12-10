@@ -144,7 +144,7 @@ export function fromMermaidGantt(
         skipped.push({ line: index + 1, text: raw });
         return;
       }
-      currentPlateau = add(name, "Plateau", {});
+      currentPlateau = add(name, "TargetState", {});
       sections++;
       return;
     }
@@ -176,7 +176,7 @@ export function fromMermaidGantt(
 
     const id = add(
       label,
-      isMilestone ? "ImplementationEvent" : "WorkPackage",
+      isMilestone ? "Milestone" : "WorkPackage",
       properties
     );
     order.push(id);
@@ -187,7 +187,7 @@ export function fromMermaidGantt(
     if (currentPlateau && !isMilestone) {
       relationships.push({
         id: uniqueId(`${id}-realizes`, taken),
-        type: "realization",
+        type: "realizes",
         source: id,
         target: currentPlateau,
         properties: {},
@@ -204,7 +204,7 @@ export function fromMermaidGantt(
         if (!predecessor) continue;
         relationships.push({
           id: uniqueId(`${predecessor}-triggers-${id}`, taken),
-          type: "triggering",
+          type: "triggers",
           source: predecessor,
           target: id,
           properties: {},

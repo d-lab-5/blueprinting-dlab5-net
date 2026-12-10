@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { LANGUAGE_VERSION } from "@dlab5/archimate-metamodel";
 import {
@@ -18,14 +19,14 @@ const roadmap = {
   elements: [
     {
       id: "p0",
-      type: "Plateau",
+      type: "TargetState",
       name: "P0 Empty Repo",
       documentation: "Two commits and a README.",
       properties: { startDate: "2026-08-23", status: "done" },
     },
     {
       id: "p1",
-      type: "Plateau",
+      type: "TargetState",
       name: "P1 Authenticated Shell",
       properties: { startDate: "2026-08-23", endDate: "2026-08-24" },
     },
@@ -44,7 +45,7 @@ const roadmap = {
     },
     {
       id: "golive",
-      type: "ImplementationEvent",
+      type: "Milestone",
       name: "stage goes green",
       properties: { startDate: "2026-08-24" },
     },
@@ -52,14 +53,14 @@ const roadmap = {
   relationships: [
     {
       id: "r1",
-      type: "realization",
+      type: "realizes",
       source: "wp1",
       target: "d1",
       name: "produces",
       properties: { confidence: "high" },
     },
-    { id: "r2", type: "triggering", source: "wp1", target: "golive", properties: {} },
-    { id: "r3", type: "realization", source: "d1", target: "p1", properties: {} },
+    { id: "r2", type: "triggers", source: "wp1", target: "golive", properties: {} },
+    { id: "r3", type: "realizes", source: "d1", target: "p1", properties: {} },
   ],
 };
 
@@ -111,43 +112,79 @@ test("serialisation is byte-stable, so a no-op edit is not a diff", async () => 
   assert.equal(await serializeAbox(reordered), once);
 });
 
-test("the output is real Turtle using the ArchiMate vocabulary", async () => {
+test("the output is real Turtle in bp-core, with no ArchiMate term", async () => {
   const ttl = await serializeAbox(roadmap);
-  assert.match(ttl, /@prefix archimate: <https:\/\/purl\.org\/archimate#>/);
-  // The plain, ArchiMate-faithful triple any consumer reads.
-  assert.match(ttl, /archimate:realization/);
-  // Layer 7 types are written as their real class IRIs, not strings.
-  assert.match(ttl, /a archimate:WorkPackage/);
-  assert.match(ttl, /a archimate:Plateau/);
-  // Scheduling data rides on ArchiMate Properties, which is what round-trips
-  // into Archi through the Open Exchange format.
-  assert.match(ttl, /archimate:propertyKey "startDate"/);
+  assert.match(ttl, /@prefix bp: <https:\/\/blueprinting\.dlab5\.net\/ns#>/);
+  assert.doesNotMatch(ttl, /purl\.org\/archimate/);
+  // The plain triple any consumer reads.
+  assert.match(ttl, /bp:realizes/);
+  // Types are written as their real class IRIs, not strings.
+  assert.match(ttl, /a bp:WorkPackage/);
+  assert.match(ttl, /a bp:TargetState/);
+  // Id and name use Dublin Core and RDFS.
+  assert.match(ttl, /dcterms:identifier "wp1"/);
+  assert.match(ttl, /rdfs:label "/);
+  // Scheduling data rides on properties, which round-trip into Archi through
+  // the Open Exchange format.
+  assert.match(ttl, /bp:propertyKey "startDate"/);
 });
 
-test("a file that knows nothing about bp: still round-trips", async () => {
+test("a realm-qualified kind is written as its class plus a realm, and read back", async () => {
+  const m = {
+    projectSlug: "demo",
+    elements: [{ id: "order", type: "BusinessProcess", name: "Take an order", properties: {} }],
+    relationships: [],
+  };
+  const ttl = await serializeAbox(m);
+  assert.match(ttl, /\/i\/demo\/Process\/order> a bp:Process/);
+  assert.match(ttl, /bp:realm bp:BusinessRealm/);
+  assert.equal(parseAbox(ttl, "demo").elements[0].type, "BusinessProcess");
+});
+
+test("a file still in ArchiMate 3.2 is read through the adapter, and says so", async () => {
+  const legacy = readFileSync(
+    new URL("./fixtures/legacy-archimate-roadmap.ttl", import.meta.url),
+    "utf8"
+  );
+  const m = parseAbox(legacy, "blueprinting");
+  assert.equal(m.migratedFrom, "ArchiMate 3.2");
+  assert.equal(m.languageVersion, LANGUAGE_VERSION);
+  assert.ok(m.elements.some((e) => e.type === "TargetState"));
+  assert.ok(m.elements.some((e) => e.type === "Milestone"));
+  assert.ok(m.relationships.some((r) => r.type === "realizes"));
+  // Saving writes bp-core, which reads back as the same model.
+  const again = parseAbox(await serializeAbox(m), "blueprinting");
+  assert.equal(again.migratedFrom, undefined);
+  assert.deepEqual(again.elements, m.elements);
+  assert.deepEqual(again.relationships, m.relationships);
+});
+
+test("a file without relationship descriptors still round-trips", async () => {
   // Exactly what an external tool or a hand edit would produce: plain triples,
   // no descriptors. Relationships must survive, with generated ids.
   const plain = `
-    @prefix archimate: <https://purl.org/archimate#> .
+    @prefix bp: <https://blueprinting.dlab5.net/ns#> .
+    @prefix dcterms: <http://purl.org/dc/terms/> .
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
     <https://blueprinting.dlab5.net/i/demo/WorkPackage/wp1>
-        a archimate:WorkPackage ;
-        archimate:identifier "wp1" ;
-        archimate:name "Foundation" ;
-        archimate:realization <https://blueprinting.dlab5.net/i/demo/Deliverable/d1> .
+        a bp:WorkPackage ;
+        dcterms:identifier "wp1" ;
+        rdfs:label "Foundation" ;
+        bp:realizes <https://blueprinting.dlab5.net/i/demo/Deliverable/d1> .
 
     <https://blueprinting.dlab5.net/i/demo/Deliverable/d1>
-        a archimate:Deliverable ;
-        archimate:identifier "d1" ;
-        archimate:name "Shell" .
+        a bp:Deliverable ;
+        dcterms:identifier "d1" ;
+        rdfs:label "Shell" .
   `;
   const model = parseAbox(plain, "demo");
   assert.equal(model.elements.length, 2);
   assert.equal(model.relationships.length, 1);
-  assert.equal(model.relationships[0].type, "realization");
+  assert.equal(model.relationships[0].type, "realizes");
   assert.equal(model.relationships[0].source, "wp1");
   assert.equal(model.relationships[0].target, "d1");
-  assert.equal(model.relationships[0].id, "wp1-realization-d1");
+  assert.equal(model.relationships[0].id, "wp1-realizes-d1");
 
   // And re-serialising it produces a file that parses back the same way.
   const back = parseAbox(await serializeAbox(model), "demo");
@@ -183,20 +220,20 @@ test("an empty model round-trips", async () => {
   assert.deepEqual(back, { ...model, languageVersion: LANGUAGE_VERSION });
 });
 
-test("every model is stamped with the ArchiMate version it conforms to", async () => {
+test("every model is stamped with the language version it conforms to", async () => {
   const ttl = await serializeAbox(roadmap);
-  assert.match(ttl, /bp:languageVersion "3\.2"/);
-  assert.equal(parseAbox(ttl, "blueprinting").languageVersion, "3.2");
+  assert.match(ttl, /bp:languageVersion "bp-core\/0\.1"/);
+  assert.equal(parseAbox(ttl, "blueprinting").languageVersion, "bp-core/0.1");
 });
 
 test("a model keeps the version it was authored against", async () => {
   // The point of stamping. A file written under one edition of the language
   // must not silently become a file claiming a different one just because the
   // platform has moved on — an export has to be able to name the real one.
-  const older = { ...roadmap, languageVersion: "3.1" };
+  const older = { ...roadmap, languageVersion: "bp-core/0.0" };
   const ttl = await serializeAbox(older);
-  assert.match(ttl, /bp:languageVersion "3\.1"/);
-  assert.equal(parseAbox(ttl, "blueprinting").languageVersion, "3.1");
+  assert.match(ttl, /bp:languageVersion "bp-core\/0\.0"/);
+  assert.equal(parseAbox(ttl, "blueprinting").languageVersion, "bp-core/0.0");
 });
 
 test("an unstamped file is read, not refused", async () => {
@@ -225,7 +262,7 @@ test("a relationship ArchiMate forbids is an error", () => {
     ...roadmap,
     relationships: [
       ...roadmap.relationships,
-      { id: "bad", type: "composition", source: "d1", target: "wp1", properties: {} },
+      { id: "bad", type: "composedOf", source: "d1", target: "wp1", properties: {} },
     ],
   };
   const findings = validateModel(bad);
@@ -238,7 +275,7 @@ test("a dangling endpoint is an error, and does not reach the writer", async () 
     ...roadmap,
     relationships: [
       ...roadmap.relationships,
-      { id: "orphan", type: "realization", source: "wp1", target: "nope", properties: {} },
+      { id: "orphan", type: "realizes", source: "wp1", target: "nope", properties: {} },
     ],
   };
   const findings = validateModel(bad);
