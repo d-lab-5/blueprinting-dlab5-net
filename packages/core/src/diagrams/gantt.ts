@@ -90,7 +90,7 @@ export function toMermaidGantt(
   const byId = new Map(model.elements.map((e) => [e.id, e]));
 
   const workPackages = model.elements.filter((e) => e.type === "WorkPackage");
-  const events = model.elements.filter((e) => e.type === "ImplementationEvent");
+  const events = model.elements.filter((e) => e.type === "Milestone");
 
   if (workPackages.length === 0 && events.length === 0) {
     // Mermaid rejects an empty gantt, and a diagram saying nothing is worse
@@ -195,8 +195,8 @@ export function toMermaidGantt(
     const db = isoDate(b.properties.startDate) ?? "9999-99-99";
     if (da !== db) return da.localeCompare(db);
     // On the same day, the work comes before the milestone it produced.
-    const ma = a.type === "ImplementationEvent" ? 1 : 0;
-    const mb = b.type === "ImplementationEvent" ? 1 : 0;
+    const ma = a.type === "Milestone" ? 1 : 0;
+    const mb = b.type === "Milestone" ? 1 : 0;
     if (ma !== mb) return ma - mb;
     // Numeric-aware, or WP10 sorts before WP5.
     return a.name.localeCompare(b.name, "en", { numeric: true });
@@ -214,7 +214,7 @@ export function toMermaidGantt(
 
       const status = statusTag(el);
       if (status) tags.push(status);
-      if (el.type === "ImplementationEvent") tags.push("milestone");
+      if (el.type === "Milestone") tags.push("milestone");
 
       let when: string;
       if (start && end && start !== end) {
@@ -227,9 +227,9 @@ export function toMermaidGantt(
         // day, so that is what is emitted. An ImplementationEvent is a moment
         // by definition and keeps its zero duration.
         when =
-          el.type === "ImplementationEvent" ? `${start}, 0d` : `${start}, 1d`;
+          el.type === "Milestone" ? `${start}, 0d` : `${start}, 1d`;
       } else if (start) {
-        when = el.type === "ImplementationEvent"
+        when = el.type === "Milestone"
           ? `${start}, 0d`
           : `${start}, ${defaultDurationDays}d`;
       } else {
@@ -242,7 +242,7 @@ export function toMermaidGantt(
         const predecessor =
           trigger && emitted.has(trigger) ? taskId(trigger) : lastEmitted;
         const duration =
-          el.type === "ImplementationEvent" ? "0d" : `${defaultDurationDays}d`;
+          el.type === "Milestone" ? "0d" : `${defaultDurationDays}d`;
         when = predecessor
           ? `after ${predecessor}, ${duration}`
           : `${earliest}, ${duration}`;

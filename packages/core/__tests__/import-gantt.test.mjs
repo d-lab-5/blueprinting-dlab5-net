@@ -24,7 +24,7 @@ const SAMPLE = `gantt
 test("a section becomes a Plateau", () => {
   const { model, sections } = fromMermaidGantt(SAMPLE, "build");
   assert.equal(sections, 2);
-  const plateaus = model.elements.filter((e) => e.type === "Plateau");
+  const plateaus = model.elements.filter((e) => e.type === "TargetState");
   assert.deepEqual(plateaus.map((p) => p.name), ["Foundations", "Walls"]);
 });
 
@@ -50,7 +50,7 @@ test("a milestone becomes an ImplementationEvent with no end date", () => {
   const { model, milestones } = fromMermaidGantt(SAMPLE, "build");
   assert.equal(milestones, 1);
   const cured = model.elements.find((e) => e.name === "Slab cured");
-  assert.equal(cured.type, "ImplementationEvent");
+  assert.equal(cured.type, "Milestone");
   assert.equal(cured.properties.startDate, "2026-01-10");
   assert.ok(!("endDate" in cured.properties), "a moment has no duration");
 });
@@ -61,7 +61,7 @@ test("a work package is attached to the plateau of the section it sits in", () =
   const plateau = model.elements.find((e) => e.name === "Walls");
   assert.ok(
     model.relationships.some(
-      (r) => r.type === "realization" && r.source === walls.id && r.target === plateau.id
+      (r) => r.type === "realizes" && r.source === walls.id && r.target === plateau.id
     )
   );
 });
@@ -72,7 +72,7 @@ test("`after` becomes a triggering relationship", () => {
   const walls = model.elements.find((e) => e.name === "Raise the walls");
   assert.ok(
     model.relationships.some(
-      (r) => r.type === "triggering" && r.source === slab.id && r.target === walls.id
+      (r) => r.type === "triggers" && r.source === slab.id && r.target === walls.id
     )
   );
 });
@@ -82,7 +82,7 @@ test("`after` naming an unknown task is dropped rather than dangling", () => {
     "gantt\n  section S\n  A task :t1, after nothing, 2d\n",
     "p"
   );
-  assert.deepEqual(model.relationships.filter((r) => r.type === "triggering"), []);
+  assert.deepEqual(model.relationships.filter((r) => r.type === "triggers"), []);
 });
 
 test("directives and comments are ignored, not reported as unreadable", () => {
@@ -117,8 +117,8 @@ test("importing our own Gantt keeps every work package and milestone", () => {
     "every work package survives"
   );
   assert.equal(
-    count(model, "ImplementationEvent"),
-    count(PLATFORM_ROADMAP, "ImplementationEvent"),
+    count(model, "Milestone"),
+    count(PLATFORM_ROADMAP, "Milestone"),
     "every milestone survives"
   );
 });

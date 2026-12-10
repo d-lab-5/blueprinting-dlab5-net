@@ -81,15 +81,15 @@ test(
     // lowerCamelCase where the format is PascalCase. Exercise all of them so a
     // mapping mistake cannot hide behind the four the roadmap happens to use.
     const types = [
-      "access", "aggregation", "assignment", "association", "composition",
-      "flow", "influence", "realization", "serving", "specialization",
-      "triggering",
+      "accesses", "aggregates", "performs", "relatesTo", "composedOf",
+      "flowsTo", "influences", "realizes", "serves", "specializes",
+      "triggers",
     ];
     const model = {
       projectSlug: "all-rels",
       elements: [
-        { id: "a", type: "ApplicationComponent", name: "A", properties: {} },
-        { id: "b", type: "ApplicationComponent", name: "B", properties: {} },
+        { id: "a", type: "Container", name: "A", properties: {} },
+        { id: "b", type: "Container", name: "B", properties: {} },
       ],
       relationships: types.map((type, i) => ({
         id: `r${i}`,
@@ -113,11 +113,11 @@ test(
     const model = {
       projectSlug: "x",
       elements: [
-        { id: "3rd-party-gateway", type: "Node", name: "3rd party gateway", properties: {} },
-        { id: "9", type: "Node", name: "Nine", properties: {} },
+        { id: "3rd-party-gateway", type: "DeploymentNode", name: "3rd party gateway", properties: {} },
+        { id: "9", type: "DeploymentNode", name: "Nine", properties: {} },
       ],
       relationships: [
-        { id: "1", type: "association", source: "3rd-party-gateway", target: "9", properties: {} },
+        { id: "1", type: "relatesTo", source: "3rd-party-gateway", target: "9", properties: {} },
       ],
     };
     assert.equal(schemaErrors(toOpenExchange(model)), null);
@@ -241,7 +241,9 @@ test("concepts this platform cannot represent are reported, not dropped silently
     ["Billing", "Invoicing"]
   );
   assert.equal(model.relationships.length, 1);
-  assert.equal(model.relationships[0].type, "realization");
+  assert.equal(model.relationships[0].type, "realizes");
+  // ArchiMate types arrive as bp-core kinds.
+  assert.deepEqual(model.elements.map((e) => e.type).sort(), ["ApplicationService", "Container"]);
 
   // The junction, the relationship to it, and the view are each accounted for.
   assert.ok(warnings.some((w) => /AndJunction/.test(w)));
@@ -262,4 +264,33 @@ test("identifiers Archi generates are preserved, not mangled", () => {
 </model>`;
   const { model } = fromOpenExchange(foreign, "x");
   assert.equal(model.elements[0].id, "4f8a9c");
+});
+
+test("kinds ArchiMate has no word for survive a round trip through their property", () => {
+  const model = {
+    projectSlug: "x",
+    elements: [
+      { id: "d", type: "Decision", name: "Use bp-core", properties: {} },
+      { id: "s", type: "SoftwareSystem", name: "Blueprinting", properties: { owner: "platform" } },
+      { id: "c", type: "Container", name: "Site", properties: {} },
+      { id: "p", type: "BusinessProcess", name: "Plan", properties: {} },
+    ],
+    relationships: [{ id: "r", type: "composedOf", source: "s", target: "c", properties: {} }],
+  };
+  const xml = toOpenExchange(model);
+  assert.match(xml, /identifier="e-d" xsi:type="Assessment"/);
+  assert.match(xml, /identifier="e-s" xsi:type="ApplicationComponent"/);
+  assert.match(xml, /identifier="e-c" xsi:type="ApplicationComponent"/);
+  assert.match(xml, /xsi:type="Composition"/);
+  const back = fromOpenExchange(xml, "x").model;
+  assert.deepEqual(
+    back.elements.map((e) => [e.id, e.type, e.properties]),
+    [
+      ["c", "Container", {}],
+      ["d", "Decision", {}],
+      ["p", "BusinessProcess", {}],
+      ["s", "SoftwareSystem", { owner: "platform" }],
+    ]
+  );
+  assert.equal(back.relationships[0].type, "composedOf");
 });

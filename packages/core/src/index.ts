@@ -20,19 +20,42 @@ export { hasErrors, validateModel } from "./validate.js";
 export type { Finding, Severity } from "./validate.js";
 
 export {
-  AM,
-  ARCHIMATE_NS,
   BP,
   BP_NS,
-  archimateLocalName,
+  DCT,
+  RDFS_LABEL,
+  bpIri,
+  bpLocalName,
   elementIri,
   idFromIri,
   instanceBase,
   relationshipIri,
   slugifyId,
-  typeIri,
   uniqueId,
 } from "./iri.js";
+
+export {
+  ARCHIMATE_RELATIONSHIP_TO_BP_CORE,
+  ARCHIMATE_TO_BP_CORE,
+  BP_CORE_ONLY,
+  BP_CORE_TYPE_PROPERTY,
+  REALM_IRI,
+  archimateRelationshipFor,
+  archimateTypeFor,
+  bpCorePropertyFor,
+  bpCoreTypeFor,
+  kindForArchimate,
+} from "./archimate/mapping.js";
+export type { BpCoreType, Realm } from "./archimate/mapping.js";
+export {
+  ARCHIMATE_NS,
+  BP_CORE_LANGUAGE_VERSION,
+  MigrationError,
+  migrateArchimateQuads,
+  migrateArchimateTurtle,
+  usesArchimate,
+} from "./archimate/migrate.js";
+export type { MigrationReport, MigrationResult } from "./archimate/migrate.js";
 
 export { PLATFORM_ROADMAP } from "./seed/platform-roadmap.js";
 export { toMermaidGantt } from "./diagrams/gantt.js";

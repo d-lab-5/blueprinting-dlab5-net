@@ -89,7 +89,7 @@ export function Domains({ model }: { model: AbModel }) {
         <svg
           viewBox={`0 0 ${NAVIGATOR.size} ${NAVIGATOR.size}`}
           role="group"
-          aria-label="The model by ArchiMate layer"
+          aria-label="The model by layer"
         >
           {NAVIGATOR.cells.map((cell) => {
             const layer = cell.id as LayerId;

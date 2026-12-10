@@ -1,6 +1,11 @@
 /**
  * ArchiMate 3.2 ↔ bp-core: the mapping table of the ArchiMate adapter.
  *
+ * Lives in core rather than in packages/exchange because the Turtle reader
+ * uses it too: a product still stored in ArchiMate terms is read through this
+ * table and saved back as bp-core (ADR-0016), so no product breaks between
+ * the deploy and its bulk migration.
+ *
  * Blueprinting's own language is bp-core (ADR-0016). ArchiMate is an exchange
  * format at the edge, and this table is the only place the two meet. It holds
  * element and relationship *names* and nothing else — no definitions, no
@@ -171,6 +176,18 @@ export function archimateTypeFor(cls: string, realm?: Realm): string | null {
   const plain = REVERSE_ELEMENTS[cls];
   if (plain) return plain;
   return BP_CORE_ONLY[cls] ?? null;
+}
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/**
+ * The metamodel's element kind for an ArchiMate type: the bp-core class,
+ * prefixed with its realm where it has one ("BusinessProcess", "Container").
+ */
+export function kindForArchimate(archimateType: string): string | null {
+  const t = ARCHIMATE_TO_BP_CORE[archimateType];
+  if (!t) return null;
+  return t.realm ? `${cap(t.realm)}${t.cls}` : t.cls;
 }
 
 export function bpCorePropertyFor(archimateRelationship: string): string | null {

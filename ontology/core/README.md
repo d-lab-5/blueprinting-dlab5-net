@@ -30,7 +30,7 @@ All are referenced by IRI; none is vendored.
 ```bash
 npm run setup:python                       # once: .venv with pySHACL
 .venv/bin/pyshacl -s ontology/core/bp-core-shapes.ttl -e ontology/core/bp-core.ttl -i rdfs model.ttl
-npm run verify:bp-core                     # the shapes against every committed model and the ArchiMate matrix
+npm run verify:bp-core                     # the shapes against every committed model, the ArchiMate matrix and the generated one
 ```
 
 The ontology must be given as the ontology graph with RDFS inference, so that
@@ -41,13 +41,13 @@ The ontology must be given as the ontology graph with RDFS inference, so that
 Every relationship rule has the same form (see the header of
 `bp-core-shapes.ttl`), because the metamodel generator reads it directly.
 After a change, `verify:bp-core` must still pass: every directly permitted
-ArchiMate relationship stays permitted, and the negative fixtures stay
-refused. If a change is meant to refuse something real models do, that is a
+ArchiMate relationship stays permitted, the negative fixtures stay
+refused, and the matrix `npm run gen:metamodel` computes agrees with pySHACL. If a change is meant to refuse something real models do, that is a
 language change: say so in an ADR and migrate the models.
 
 ## ArchiMate
 
 ArchiMate 3.2 is an exchange format, handled by `packages/exchange`. Its
-mapping to bp-core is `packages/exchange/src/archimate/bp-core-mapping.ts`,
-names only. `ontology/upstream/` is kept for that adapter and for
+mapping to bp-core is `packages/core/src/archimate/mapping.ts`, names only;
+the Turtle reader uses it too, to migrate a legacy file as it reads it. `ontology/upstream/` is kept for that adapter and for
 `verify:bp-core`, which checks the shapes against its matrix.

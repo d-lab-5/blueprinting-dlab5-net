@@ -5,33 +5,37 @@
  * — namespace, project, type, id — so a reader who knows one platform's
  * graphs can navigate the other's:
  *
- *   https://blueprinting.dlab5.net/i/<slug>/<Type>/<id>
+ *   https://blueprinting.dlab5.net/i/<slug>/<Class>/<id>
  *
- * `bp:` is our own vocabulary and holds exactly three terms, all of them
- * relationship bookkeeping the ArchiMate ontology does not define. Everything
- * with real ArchiMate meaning uses `archimate:`. See ADR-0005.
+ * The type segment is the bp-core class ("Process"), not the element kind
+ * ("BusinessProcess"): ids are unique within a model, so the realm adds
+ * nothing an IRI needs. Everything a model says is in `bp:` (bp-core, ADR-0016)
+ * or in Dublin Core and RDFS for id, name and description.
  */
-export const ARCHIMATE_NS = "https://purl.org/archimate#";
 export const BP_NS = "https://blueprinting.dlab5.net/ns#";
+export const DCT_NS = "http://purl.org/dc/terms/";
+export const RDFS_NS = "http://www.w3.org/2000/01/rdf-schema#";
 
 export const BP = {
-  /** Stamped on every model so an export can name what it conforms to. */
+  /** Stamped on every model so a reader can name what it conforms to. */
   languageVersion: `${BP_NS}languageVersion`,
+  realm: `${BP_NS}realm`,
+  hasProperty: `${BP_NS}hasProperty`,
+  Property: `${BP_NS}Property`,
+  propertyKey: `${BP_NS}propertyKey`,
+  propertyValue: `${BP_NS}propertyValue`,
+  Relationship: `${BP_NS}Relationship`,
   relationshipType: `${BP_NS}relationshipType`,
   source: `${BP_NS}source`,
   target: `${BP_NS}target`,
 } as const;
 
-export const AM = {
-  identifier: `${ARCHIMATE_NS}identifier`,
-  name: `${ARCHIMATE_NS}name`,
-  documentation: `${ARCHIMATE_NS}documentation`,
-  hasProperty: `${ARCHIMATE_NS}hasProperty`,
-  propertyKey: `${ARCHIMATE_NS}propertyKey`,
-  propertyValue: `${ARCHIMATE_NS}propertyValue`,
-  Property: `${ARCHIMATE_NS}Property`,
-  Relationship: `${ARCHIMATE_NS}Relationship`,
+export const DCT = {
+  identifier: `${DCT_NS}identifier`,
+  description: `${DCT_NS}description`,
 } as const;
+
+export const RDFS_LABEL = `${RDFS_NS}label`;
 
 export const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
@@ -55,13 +59,14 @@ export function relationshipIri(
   return `${instanceBase(projectSlug)}${type}/${id}`;
 }
 
-export function typeIri(localName: string): string {
-  return `${ARCHIMATE_NS}${localName}`;
+/** IRI of a bp-core term: a class, a relationship property, a realm. */
+export function bpIri(localName: string): string {
+  return `${BP_NS}${localName}`;
 }
 
-/** Local name of an `archimate:` term, or null if the IRI is from elsewhere. */
-export function archimateLocalName(iri: string): string | null {
-  return iri.startsWith(ARCHIMATE_NS) ? iri.slice(ARCHIMATE_NS.length) : null;
+/** Local name of a `bp:` term, or null if the IRI is from elsewhere. */
+export function bpLocalName(iri: string): string | null {
+  return iri.startsWith(BP_NS) ? iri.slice(BP_NS.length) : null;
 }
 
 /**

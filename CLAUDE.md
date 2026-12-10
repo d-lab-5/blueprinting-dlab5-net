@@ -5,14 +5,15 @@ Guidance for Claude Code working in this repository.
 ## What this is
 
 `blueprinting.dlab5.net` — engineering governance and architecture planning
-over an **ArchiMate 3.2 semantic model**. Three dimensions of one blueprint:
+over a **bp-core semantic model** (ADR-0016; ArchiMate 3.2 until then, and
+still the exchange format with Archi). Three dimensions of one blueprint:
 
 - **Technology Radar** — the *state*: what is adopted, trialled, assessed, held.
 - **Architecture diagrams** — the *structure*: how services actually interact.
 - **Tactical roadmaps** — the *schedule*: when the blocks reach production.
 
-The platform is being built starting from ArchiMate Layer 7 (Implementation &
-Migration) so that **the first blueprint stored in the platform is the plan for
+The platform is being built starting from the change layer (work packages,
+deliverables, milestones, target states; ArchiMate's Layer 7) so that **the first blueprint stored in the platform is the plan for
 building the platform**. `packages/core/src/seed/platform-roadmap.ttl` is that
 model. Keep it current — it is documentation and test fixture at once.
 
@@ -24,7 +25,7 @@ model. Keep it current — it is documentation and test fixture at once.
 
 ```
 backend/          Amplify Gen 2 backend. NOT an npm workspace — see ADR-0001.
-packages/metamodel/  ArchiMate 3.2 as TypeScript. Generated; see ADR-0004.
+packages/metamodel/  bp-core as TypeScript. Generated from ontology/core; ADR-0004, ADR-0016.
 packages/core/    ABox model, Turtle I/O, validation. Pure TS, no React, no AWS.
 packages/site/    The Gatsby 5 app (@dlab5/blueprint-site).
 ontology/core/    bp-core: the platform's own language and its SHACL shapes. ADR-0016.
@@ -49,8 +50,8 @@ npm run build                       # must pass with NO amplify_outputs.json
 npm run backend:typecheck
 npm test                            # metamodel assertions
 
-npm run gen:metamodel               # regenerate from ontology/upstream/
-npm run verify:bp-core              # bp-core shapes vs committed models and the ArchiMate matrix
+npm run gen:metamodel               # regenerate from ontology/core/ and the overlay
+npm run verify:bp-core              # shapes vs committed models, the ArchiMate matrix and the generated one
 npm run migrate:bp-core -- --bundle <dir> [--dry-run]   # ArchiMate 3.2 bundle → bp-core
 
 BP_USER=… BP_PASSWORD=… npm run verify:auth          # ADR-0002 invariants, live
@@ -92,12 +93,20 @@ exactly as it does in the app — but it IS the account for thirty days, not a
 scoped key. Revoke it with Cognito's `RevokeToken`; signing out of the app
 revokes it too, which is worth knowing in both directions.
 
-**The modelling language is moving from ArchiMate 3.2 to bp-core** (ADR-0016):
-C4-style terms typed with gUFO, PROV-O, SKOS and DCAT, in `ontology/core/`,
-with SHACL shapes in place of the Appendix B matrix. The first pull request of
-that slice is additive: the ontology, the shapes, the ArchiMate mapping in
-`packages/exchange/src/archimate/`, and a bundle migration. The metamodel, the
-reader and writer, Blockly and MCP still run on ArchiMate until the second.
+**The modelling language is bp-core** (ADR-0016): C4-style terms typed with
+gUFO, PROV-O, SKOS and DCAT, in `ontology/core/`, with SHACL shapes in place of
+the Appendix B matrix. The metamodel is generated from the ontology and the
+shapes; `gen-metamodel` evaluates the shapes itself so the app needs no SHACL
+engine, and `verify:bp-core` proves that evaluation agrees with pySHACL on
+every cell. ArchiMate lives only in the mapping, `packages/core/src/archimate/`,
+used by the Open Exchange adapter and by the reader: **a legacy ArchiMate
+Turtle file is migrated as it is read**, so a live product keeps working before
+it is migrated and is written back as bp-core on its next save. An element kind
+is a class plus, for behaviour and some structure, a realm: `BusinessProcess`
+is `bp:Process` with `bp:realm` business. The MCP tools that describe the
+language are `metamodel_*`; the package names (`@dlab5/archimate-*`) and the
+server name `archimate` are unchanged for now, because MCP clients register by
+that name.
 Write bp-core definitions yourself; never copy ArchiMate specification text.
 The shapes carry no `rdfs:domain`/`rdfs:range` on relationships on purpose:
 under RDFS inference a range types a wrong object instead of refusing it.
@@ -238,8 +247,8 @@ These are things that will bite. Each is load-bearing and has cost someone time.
     Amplify's build container is unaffected.
 11. **`packages/metamodel/src/generated/` is committed, and is generated.** Never
     hand-edit it, and never hard-code an element type, layer or relationship
-    rule anywhere else — that module is the only place the ArchiMate
-    specification enters the codebase. ADR-0004.
+    rule anywhere else — that module is the only place the modelling
+    language enters the codebase. ADR-0004, ADR-0016.
 12. **Client-only routes need an Amplify Hosting rewrite, which lives outside
     this repo.** `/p/*` is a `matchPath` route, so no file exists at
     `/p/<slug>/`. The catch-all rule serves the right HTML but returns 404,

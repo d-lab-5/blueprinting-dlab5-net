@@ -21,34 +21,30 @@ test("an association is flagged when a DIRECT alternative exists, and names it",
   const findings = checkPractices(
     model(
       [el("a", "WorkPackage", "WP1"), el("b", "Deliverable", "The thing")],
-      [rel("r", "association", "a", "b")]
+      [rel("r", "relatesTo", "a", "b")]
     )
   );
   assert.deepEqual(codes(findings), ["vague-relationship"]);
-  assert.match(findings[0].message, /realization/);
+  assert.match(findings[0].message, /realizes/);
 });
 
-test("only DERIVED alternatives means an element is missing, and none are named", () => {
-  // ApplicationComponent to ApplicationService is derived: the component is
-  // assigned to a function, and the function realizes the service. Naming
-  // "realization" here would recommend precisely what validateModel warns
-  // about as derived-relationship.
+test("bp-core has no derived relationships, so nothing is reported as one", () => {
+  // Under ArchiMate a component associated with a service was "derived only",
+  // and the check said an element was missing. bp-core's shapes permit a
+  // container to realise a service directly (ADR-0016), so the association
+  // is simply vague, and the alternatives are named.
   const findings = checkPractices(
     model(
       [
-        el("a", "ApplicationComponent", "Portal"),
+        el("a", "Container", "Portal"),
         el("b", "ApplicationService", "Sign-in"),
       ],
-      [rel("r", "association", "a", "b")]
+      [rel("r", "relatesTo", "a", "b")]
     )
   );
-  assert.deepEqual(codes(findings), ["association-hides-an-element"]);
-  assert.match(findings[0].message, /intermediate element/);
-  assert.doesNotMatch(
-    findings[0].message,
-    /\brealization\b|\bserving\b|\bassignment\b/,
-    "must not recommend a derived relation"
-  );
+  assert.deepEqual(codes(findings), ["vague-relationship"]);
+  assert.match(findings[0].message, /realizes/);
+  assert.equal(isDerived("Container", "realizes", "ApplicationService"), false);
 });
 
 test("nothing this check recommends is something validateModel then warns about", () => {
@@ -56,18 +52,18 @@ test("nothing this check recommends is something validateModel then warns about"
   // vague-relationship message must be direct between those types.
   const cases = [
     ["WorkPackage", "Deliverable"],
-    ["ApplicationComponent", "ApplicationService"],
-    ["Plateau", "Deliverable"],
-    ["BusinessActor", "BusinessRole"],
-    ["Node", "Artifact"],
+    ["Container", "ApplicationService"],
+    ["TargetState", "Deliverable"],
+    ["Actor", "Role"],
+    ["DeploymentNode", "Artifact"],
   ];
   for (const [s, t] of cases) {
     const findings = checkPractices(
-      model([el("a", s, "A"), el("b", t, "B")], [rel("r", "association", "a", "b")])
+      model([el("a", s, "A"), el("b", t, "B")], [rel("r", "relatesTo", "a", "b")])
     );
     const vague = findings.find((f) => f.code === "vague-relationship");
     if (!vague) continue;
-    for (const name of ["realization", "serving", "assignment", "access", "flow", "triggering"]) {
+    for (const name of ["realizes", "serves", "performs", "accesses", "flowsTo", "triggers"]) {
       if (!vague.message.includes(name)) continue;
       assert.ok(
         !isDerived(s, name, t),
@@ -80,20 +76,20 @@ test("nothing this check recommends is something validateModel then warns about"
 test("the flagged association names the relationship, not the elements", () => {
   const findings = checkPractices(
     model(
-      [el("a", "ApplicationComponent", "Portal"), el("b", "ApplicationService", "S")],
-      [rel("the-rel", "association", "a", "b")]
+      [el("a", "Container", "Portal"), el("b", "ApplicationService", "S")],
+      [rel("the-rel", "relatesTo", "a", "b")]
     )
   );
   assert.equal(findings[0].subject, "the-rel");
 });
 
 test("an association is left alone when nothing more specific is permitted", () => {
-  // Two Plateaus: ArchiMate allows association between them and little else,
-  // which is exactly when an association is the right answer.
+  // A stakeholder and a gap: bp-core allows nothing between them but
+  // relatesTo, which is exactly when an association is the right answer.
   const findings = checkPractices(
     model(
-      [el("p1", "Plateau", "P1"), el("g", "Gap", "A gap")],
-      [rel("r", "association", "p1", "g")]
+      [el("s", "Stakeholder", "Operators"), el("g", "Gap", "A gap")],
+      [rel("r", "relatesTo", "s", "g")]
     )
   );
   assert.deepEqual(
@@ -106,7 +102,7 @@ test("a specific relationship is never flagged as vague", () => {
   const findings = checkPractices(
     model(
       [el("a", "WorkPackage", "WP"), el("b", "Deliverable", "D")],
-      [rel("r", "realization", "a", "b")]
+      [rel("r", "realizes", "a", "b")]
     )
   );
   assert.deepEqual(codes(findings), []);
@@ -116,7 +112,7 @@ test("a dangling association is left to validateModel", () => {
   // validateModel already reports dangling-source/target; reporting it twice
   // in two vocabularies would be worse than reporting it once.
   const findings = checkPractices(
-    model([el("a", "ApplicationComponent", "Portal")], [rel("r", "association", "a", "ghost")])
+    model([el("a", "Container", "Portal")], [rel("r", "relatesTo", "a", "ghost")])
   );
   assert.deepEqual(codes(findings), []);
 });
@@ -126,8 +122,8 @@ test("a dangling association is left to validateModel", () => {
 test("an owner property naming a real actor is flagged", () => {
   const findings = checkPractices(
     model([
-      el("c", "ApplicationComponent", "Portal", { owner: "Platform guild" }),
-      el("a", "BusinessActor", "Platform guild"),
+      el("c", "Container", "Portal", { owner: "Platform guild" }),
+      el("a", "Actor", "Platform guild"),
     ])
   );
   assert.deepEqual(codes(findings), ["property-shadows-element"]);
@@ -138,8 +134,8 @@ test("an owner property naming a real actor is flagged", () => {
 test("matching ignores case and surrounding space", () => {
   const findings = checkPractices(
     model([
-      el("c", "ApplicationComponent", "Portal", { owner: "  platform GUILD " }),
-      el("a", "BusinessRole", "Platform guild"),
+      el("c", "Container", "Portal", { owner: "  platform GUILD " }),
+      el("a", "Role", "Platform guild"),
     ])
   );
   assert.equal(findings.length, 1);
@@ -148,8 +144,8 @@ test("matching ignores case and surrounding space", () => {
 test("an owner naming nobody in the model is not flagged", () => {
   const findings = checkPractices(
     model([
-      el("c", "ApplicationComponent", "Portal", { owner: "Some other team" }),
-      el("a", "BusinessActor", "Platform guild"),
+      el("c", "Container", "Portal", { owner: "Some other team" }),
+      el("a", "Actor", "Platform guild"),
     ])
   );
   assert.deepEqual(codes(findings), []);
@@ -157,7 +153,7 @@ test("an owner naming nobody in the model is not flagged", () => {
 
 test("a model with no parties at all raises nothing", () => {
   const findings = checkPractices(
-    model([el("c", "ApplicationComponent", "Portal", { owner: "Platform guild" })])
+    model([el("c", "Container", "Portal", { owner: "Platform guild" })])
   );
   assert.deepEqual(codes(findings), []);
 });
@@ -167,7 +163,7 @@ test("only party element types count as shadowed", () => {
   // coincidence, not a flattened relationship.
   const findings = checkPractices(
     model([
-      el("c", "ApplicationComponent", "Portal", { owner: "Platform guild" }),
+      el("c", "Container", "Portal", { owner: "Platform guild" }),
       el("d", "Deliverable", "Platform guild"),
     ])
   );
@@ -176,8 +172,8 @@ test("only party element types count as shadowed", () => {
 
 test("the properties checked can be changed, and emptied to disable", () => {
   const m = model([
-    el("c", "ApplicationComponent", "Portal", { steward: "Platform guild" }),
-    el("a", "BusinessActor", "Platform guild"),
+    el("c", "Container", "Portal", { steward: "Platform guild" }),
+    el("a", "Actor", "Platform guild"),
   ]);
   assert.deepEqual(codes(checkPractices(m)), [], "owner is the default, not steward");
   assert.deepEqual(codes(checkPractices(m, { partyProperties: ["steward"] })), [
@@ -192,11 +188,11 @@ test("every practice finding is a warning and carries a citation", () => {
   const findings = checkPractices(
     model(
       [
-        el("c", "ApplicationComponent", "Portal", { owner: "Platform guild" }),
-        el("a", "BusinessActor", "Platform guild"),
+        el("c", "Container", "Portal", { owner: "Platform guild" }),
+        el("a", "Actor", "Platform guild"),
         el("s", "ApplicationService", "Sign-in"),
       ],
-      [rel("r", "association", "c", "s")]
+      [rel("r", "relatesTo", "c", "s")]
     )
   );
   assert.equal(findings.length, 2);
@@ -211,11 +207,11 @@ test("every practice finding is a warning and carries a citation", () => {
 test("practice findings merge with validateModel's without collision", () => {
   const m = model(
     [
-      el("c", "ApplicationComponent", "Portal", { owner: "Platform guild" }),
-      el("a", "BusinessActor", "Platform guild"),
+      el("c", "Container", "Portal", { owner: "Platform guild" }),
+      el("a", "Actor", "Platform guild"),
       el("s", "ApplicationService", "Sign-in"),
     ],
-    [rel("r", "association", "c", "s")]
+    [rel("r", "relatesTo", "c", "s")]
   );
   const all = [...validateModel(m), ...checkPractices(m)];
   const seen = new Set(all.map((f) => f.code));

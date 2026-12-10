@@ -11,9 +11,9 @@ const summarise = (elements) => toOrganisations(model(elements), LAYER_ORDER);
 
 test("elements group by their owner property", () => {
   const { organisations } = summarise([
-    element("a", "ApplicationComponent", { owner: "Platform guild" }),
-    element("b", "ApplicationComponent", { owner: "Platform guild" }),
-    element("c", "Node", { owner: "Infrastructure" }),
+    element("a", "Container", { owner: "Platform guild" }),
+    element("b", "Container", { owner: "Platform guild" }),
+    element("c", "DeploymentNode", { owner: "Infrastructure" }),
   ]);
   assert.deepEqual(
     organisations.map((o) => [o.name, o.elementCount]),
@@ -23,9 +23,9 @@ test("elements group by their owner property", () => {
 
 test("an element with no owner is counted apart, not put in a team", () => {
   const { organisations, unowned } = summarise([
-    element("a", "ApplicationComponent", { owner: "Platform guild" }),
-    element("b", "ApplicationComponent"),
-    element("c", "ApplicationComponent", { owner: "   " }),
+    element("a", "Container", { owner: "Platform guild" }),
+    element("b", "Container"),
+    element("c", "Container", { owner: "   " }),
   ]);
   assert.equal(organisations.length, 1);
   assert.equal(unowned, 2, "whitespace is not an owner");
@@ -35,9 +35,9 @@ test("mean debt averages over the elements that declare it, not over all", () =>
   // The rule that matters: if the unassessed element counted as zero the mean
   // would be 0.30, and a team could improve its score by assessing less.
   const { organisations } = summarise([
-    element("a", "ApplicationComponent", { owner: "T", debt: "0.9" }),
-    element("b", "ApplicationComponent", { owner: "T", debt: "0.3" }),
-    element("c", "ApplicationComponent", { owner: "T" }),
+    element("a", "Container", { owner: "T", debt: "0.9" }),
+    element("b", "Container", { owner: "T", debt: "0.3" }),
+    element("c", "Container", { owner: "T" }),
   ]);
   assert.equal(organisations[0].meanDebt, 0.6);
   assert.equal(organisations[0].unassessed, 1);
@@ -45,7 +45,7 @@ test("mean debt averages over the elements that declare it, not over all", () =>
 
 test("a team with nothing assessed reports null rather than zero", () => {
   const { organisations } = summarise([
-    element("a", "ApplicationComponent", { owner: "T" }),
+    element("a", "Container", { owner: "T" }),
   ]);
   assert.equal(organisations[0].meanDebt, null);
   assert.equal(organisations[0].unassessed, 1);
@@ -53,8 +53,8 @@ test("a team with nothing assessed reports null rather than zero", () => {
 
 test("a malformed debt value counts as unassessed, not as clean", () => {
   const { organisations } = summarise([
-    element("a", "ApplicationComponent", { owner: "T", debt: "quite bad" }),
-    element("b", "ApplicationComponent", { owner: "T", debt: "0.5" }),
+    element("a", "Container", { owner: "T", debt: "quite bad" }),
+    element("b", "Container", { owner: "T", debt: "0.5" }),
   ]);
   assert.equal(organisations[0].meanDebt, 0.5);
   assert.equal(organisations[0].unassessed, 1);
@@ -62,17 +62,17 @@ test("a malformed debt value counts as unassessed, not as clean", () => {
 
 test("debt outside 0..1 is clamped rather than skewing the mean", () => {
   const { organisations } = summarise([
-    element("a", "ApplicationComponent", { owner: "T", debt: "7" }),
-    element("b", "ApplicationComponent", { owner: "T", debt: "-3" }),
+    element("a", "Container", { owner: "T", debt: "7" }),
+    element("b", "Container", { owner: "T", debt: "-3" }),
   ]);
   assert.equal(organisations[0].meanDebt, 0.5);
 });
 
 test("layers come out in specification order, deduplicated", () => {
   const { organisations } = summarise([
-    element("a", "Node", { owner: "T" }),
-    element("b", "ApplicationComponent", { owner: "T" }),
-    element("c", "Node", { owner: "T" }),
+    element("a", "DeploymentNode", { owner: "T" }),
+    element("b", "Container", { owner: "T" }),
+    element("c", "DeploymentNode", { owner: "T" }),
     element("d", "Goal", { owner: "T" }),
   ]);
   assert.deepEqual(organisations[0].layers, ["motivation", "application", "technology"]);
@@ -80,10 +80,10 @@ test("layers come out in specification order, deduplicated", () => {
 
 test("teams sort by size, then by name, so the order never depends on file order", () => {
   const { organisations } = summarise([
-    element("a", "Node", { owner: "Zebra" }),
-    element("b", "Node", { owner: "Alpha" }),
-    element("c", "Node", { owner: "Big" }),
-    element("d", "Node", { owner: "Big" }),
+    element("a", "DeploymentNode", { owner: "Zebra" }),
+    element("b", "DeploymentNode", { owner: "Alpha" }),
+    element("c", "DeploymentNode", { owner: "Big" }),
+    element("d", "DeploymentNode", { owner: "Big" }),
   ]);
   assert.deepEqual(organisations.map((o) => o.name), ["Big", "Alpha", "Zebra"]);
 });
@@ -98,7 +98,7 @@ test("initials take the first letter of the first two words", () => {
 
 test("a model with no owners anywhere summarises to nothing, not to a crash", () => {
   const { organisations, unowned } = summarise([
-    element("a", "ApplicationComponent"),
+    element("a", "Container"),
   ]);
   assert.deepEqual(organisations, []);
   assert.equal(unowned, 1);

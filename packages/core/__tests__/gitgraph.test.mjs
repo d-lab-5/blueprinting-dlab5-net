@@ -46,16 +46,16 @@ const model = (elements, relationships = []) => ({
 /** One plateau realised by one work package, which triggers one event. */
 const simple = model(
   [
-    el("p1", "Plateau", "P1 Authenticated Shell"),
+    el("p1", "TargetState", "P1 Authenticated Shell"),
     el("wp1", "WorkPackage", "WP1 Foundation", {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
     }),
-    el("ev", "ImplementationEvent", "stage builds green"),
+    el("ev", "Milestone", "stage builds green"),
   ],
   [
-    rel("r1", "realization", "wp1", "p1"),
-    rel("r2", "triggering", "wp1", "ev"),
+    rel("r1", "realizes", "wp1", "p1"),
+    rel("r2", "triggers", "wp1", "ev"),
   ]
 );
 
@@ -76,7 +76,7 @@ test("a plateau becomes a highlighted commit on main, tagged with its date", () 
 
 test("a plateau with no scheduled work carries no date tag", () => {
   const out = toMermaidGitgraph(
-    model([el("p1", "Plateau", "P0 Empty Repo")])
+    model([el("p1", "TargetState", "P0 Empty Repo")])
   );
   assert.match(out, /commit id: "P0 Empty Repo" type: HIGHLIGHT\n/);
 });
@@ -119,8 +119,8 @@ test("the event a work package triggers becomes the tag on its merge", () => {
 
 test("an event nothing triggers becomes a plain commit, not a tag", () => {
   const out = toMermaidGitgraph(
-    model([el("ev", "ImplementationEvent", "first model stored"),
-           el("p", "Plateau", "P1")])
+    model([el("ev", "Milestone", "first model stored"),
+           el("p", "TargetState", "P1")])
   );
   assert.match(out, /commit id: "first model stored"\n/);
   assert.doesNotMatch(out, /tag: "first model stored"/);
@@ -129,7 +129,7 @@ test("an event nothing triggers becomes a plain commit, not a tag", () => {
 test("work with no plateau is branched but never merged", () => {
   const out = toMermaidGitgraph(
     model([
-      el("p1", "Plateau", "P1"),
+      el("p1", "TargetState", "P1"),
       el("loose", "WorkPackage", "WP unplaced"),
     ])
   );
@@ -149,15 +149,15 @@ test("branch names are unique, which mermaid requires", async () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("p", "Plateau", "P"),
+        el("p", "TargetState", "P"),
         el("wp a", "WorkPackage", "A"),
         el("wp-a", "WorkPackage", "B"),
         el("wp/a", "WorkPackage", "C"),
       ],
       [
-        rel("r1", "realization", "wp a", "p"),
-        rel("r2", "realization", "wp-a", "p"),
-        rel("r3", "realization", "wp/a", "p"),
+        rel("r1", "realizes", "wp a", "p"),
+        rel("r2", "realizes", "wp-a", "p"),
+        rel("r3", "realizes", "wp/a", "p"),
       ]
     )
   );
@@ -174,8 +174,8 @@ test("branch names are unique, which mermaid requires", async () => {
 test("a work package called main does not redefine the trunk", () => {
   const out = toMermaidGitgraph(
     model(
-      [el("p", "Plateau", "P"), el("main", "WorkPackage", "Main line")],
-      [rel("r", "realization", "main", "p")]
+      [el("p", "TargetState", "P"), el("main", "WorkPackage", "Main line")],
+      [rel("r", "realizes", "main", "p")]
     )
   );
   assert.doesNotMatch(out, /^\s*branch main$/m);
@@ -185,14 +185,14 @@ test("plateaus come out in the order they are reached", () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("late", "Plateau", "Later"),
-        el("early", "Plateau", "Earlier"),
+        el("late", "TargetState", "Later"),
+        el("early", "TargetState", "Earlier"),
         el("w1", "WorkPackage", "W1", { startDate: "2026-03-01", endDate: "2026-03-05" }),
         el("w2", "WorkPackage", "W2", { startDate: "2026-01-01", endDate: "2026-01-05" }),
       ],
       [
-        rel("r1", "realization", "w1", "late"),
-        rel("r2", "realization", "w2", "early"),
+        rel("r1", "realizes", "w1", "late"),
+        rel("r2", "realizes", "w2", "early"),
       ]
     )
   );
@@ -204,7 +204,7 @@ test("plateaus come out in the order they are reached", () => {
 
 test("a name containing a quote is escaped rather than breaking the syntax", async () => {
   const out = toMermaidGitgraph(
-    model([el("p", "Plateau", 'The "final" state')])
+    model([el("p", "TargetState", 'The "final" state')])
   );
   assert.match(out, /commit id: "The \\"final\\" state"/);
   assert.equal(await parses(out), null);
@@ -225,11 +225,11 @@ test("a root commit is drawn only when the model supplies no starting state", ()
   const suppliesRoot = toMermaidGitgraph(
     model(
       [
-        el("p0", "Plateau", "P0 Empty Repo"),
-        el("p1", "Plateau", "P1 Shell"),
+        el("p0", "TargetState", "P0 Empty Repo"),
+        el("p1", "TargetState", "P1 Shell"),
         el("wp", "WorkPackage", "WP1", { startDate: "2026-02-01", endDate: "2026-02-09" }),
       ],
-      [rel("r", "realization", "wp", "p1")]
+      [rel("r", "realizes", "wp", "p1")]
     )
   );
   assert.doesNotMatch(suppliesRoot, /Initial state/);
@@ -249,10 +249,10 @@ test("a branch is labelled with the work package's name, not its id", () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("p", "Plateau", "P"),
+        el("p", "TargetState", "P"),
         el("wp6-4-embed-the-editor-in-the-app", "WorkPackage", "WP6.4 Embed the editor"),
       ],
-      [rel("r", "realization", "wp6-4-embed-the-editor-in-the-app", "p")]
+      [rel("r", "realizes", "wp6-4-embed-the-editor-in-the-app", "p")]
     )
   );
   assert.match(out, /branch "WP6\.4 Embed the editor"/);
@@ -263,11 +263,11 @@ test("the commit on a branch names what the work produced", () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("p", "Plateau", "P"),
+        el("p", "TargetState", "P"),
         el("wp", "WorkPackage", "WP3 Turtle ABox store"),
         el("d", "Deliverable", "Model store with ETag-guarded writes"),
       ],
-      [rel("r1", "realization", "wp", "d"), rel("r2", "realization", "d", "p")]
+      [rel("r1", "realizes", "wp", "d"), rel("r2", "realizes", "d", "p")]
     )
   );
   assert.match(out, /branch "WP3 Turtle ABox store"/);
@@ -280,15 +280,15 @@ test("a work package with two deliverables falls back to its own name", () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("p", "Plateau", "P"),
+        el("p", "TargetState", "P"),
         el("wp", "WorkPackage", "WP7 Two things"),
         el("d1", "Deliverable", "First"),
         el("d2", "Deliverable", "Second"),
       ],
       [
-        rel("r1", "realization", "wp", "d1"),
-        rel("r2", "realization", "wp", "d2"),
-        rel("r3", "realization", "d1", "p"),
+        rel("r1", "realizes", "wp", "d1"),
+        rel("r2", "realizes", "wp", "d2"),
+        rel("r3", "realizes", "d1", "p"),
       ]
     )
   );
@@ -299,11 +299,11 @@ test("two work packages with the same name get distinct branches", async () => {
   const out = toMermaidGitgraph(
     model(
       [
-        el("p", "Plateau", "P"),
+        el("p", "TargetState", "P"),
         el("a", "WorkPackage", "Review"),
         el("b", "WorkPackage", "Review"),
       ],
-      [rel("r1", "realization", "a", "p"), rel("r2", "realization", "b", "p")]
+      [rel("r1", "realizes", "a", "p"), rel("r2", "realizes", "b", "p")]
     )
   );
   const names = out

@@ -1,6 +1,6 @@
 # ADR-0016 — Blueprinting speaks bp-core; ArchiMate is an adapter
 
-- Status: accepted (slice 1, first part); supersedes ADR-0004 and ADR-0008
+- Status: accepted (slice 1, both parts); supersedes ADR-0004 and ADR-0008
 - Date: 2026-12-10
 
 ## Context
@@ -80,27 +80,45 @@ know, and refuses two elements that would land on one IRI.
 **Slice 1 ships in two pull requests**, because the second one changes what
 the live site reads and writes:
 
-1. *This one*, additive only: the ontology, the shapes, the mapping, the
-   migration transform, and `verify:bp-core`. Nothing the deployed site
-   imports changes.
-2. *Next*: `gen-metamodel.mjs` reads bp-core and the shapes, keeping the
-   generated TypeScript interface (`ELEMENTS`, `isAllowed`, `allowedTargets`,
-   `CONVENTIONS`) so the site, Blockly and MCP change as little as possible;
-   the Turtle reader and writer switch to bp-core and still read an
-   ArchiMate-stamped file through the adapter; the overlay retargets its
-   `bp:appliesTo` lists; `archimate_*` MCP tools are renamed; the OEF exporter
-   and `verify:archi` go through the mapping; `bundle:import` re-derives
-   `model.xml` when the migration removed it. Then the live products are
-   exported, migrated, dry-run imported and imported, with the person's
-   credentials and go-ahead.
+1. *First* (PR #6), additive only: the ontology, the shapes, the mapping,
+   the migration transform, and `verify:bp-core`. Nothing the deployed site
+   imported changed.
+2. *Second*: `gen-metamodel.mjs` reads bp-core, the shapes and the overlay,
+   keeping the generated TypeScript interface (`ELEMENTS`, `isAllowed`,
+   `allowedTargets`, `CONVENTIONS`) so the site, Blockly and MCP change as
+   little as possible. The Turtle reader and writer speak bp-core and migrate
+   an ArchiMate-stamped file as they read it. The overlay annotates bp-core
+   classes. The `archimate_*` MCP tools are `metamodel_*`. The OEF exporter
+   and importer go through the mapping, which moved to
+   `packages/core/src/archimate/` because the reader needs it. `bundle:import`
+   accepts a migrated bundle with no `model.xml`. The committed models under
+   `docs/` are bp-core. Then the live products are exported, migrated, dry-run
+   imported and imported, with the person's credentials and go-ahead.
+
+**An element kind is a class and a realm.** bp-core has one `bp:Process`
+with a `bp:realm`, where ArchiMate had three process types. The editor, the
+palette, Blockly and the MCP tools still need one name per thing a person
+picks, so the generator produces *kinds*: a realm-qualified class becomes
+realm plus class (`BusinessProcess`, `ApplicationInformationObject`,
+`TechnologyNetwork`), any other class keeps its own name (`Container`,
+`WorkPackage`). Fifty classes give sixty-seven kinds. The layer a kind is drawn
+in is its realm, or the overlay's `bp:paletteGroup` for a class without one, so
+the layer colours and palette groups are unchanged.
+
+**The generator evaluates the shapes itself.** The shapes are written in one
+regular form (`sh:targetSubjectsOf`, `sh:or` of subject groups, `sh:class` and
+`sh:node`, one SPARQL rule for `specializes`) so `gen-metamodel.mjs` can build
+the matrix without a SHACL engine. That is a second reading of the shapes, and
+`verify:bp-core` proves it agrees with pySHACL on every (kind, relationship,
+kind) cell. A shape written outside that form fails the generator loudly.
 
 ## Consequences
 
 **No model that was valid becomes invalid.** `npm run verify:bp-core`
 builds a fixture from the ArchiMate matrix and requires every one of the
 5,702 *directly* permitted relationships, mapped into bp-core, to pass the
-shapes. It also migrates all seven committed models and requires them to
-conform, and requires nine deliberately wrong models to be refused, so a shape
+shapes. It also requires every committed model (bp-core since the second part) and
+the legacy ArchiMate fixture, once migrated, to conform, and requires nine deliberately wrong models to be refused, so a shape
 that accepts everything cannot pass. Derived relationships are not required:
 394 of 4,782 are refused, almost all flow, serving and triggering chains that
 ArchiMate derives across categories. bp-core is stricter there on purpose,
@@ -153,3 +171,15 @@ that models are written in, and copyleft on it would reach into every
 blueprint, including commercial OVS and DHC work. CC-BY-4.0 is also what gUFO
 uses. No third-party ontology file is vendored: gUFO, PROV-O, ORG, SKOS and
 DCAT are referenced by IRI.
+
+**Old files keep working without a flag day.** Because the reader migrates
+on read, a product still stored as ArchiMate Turtle opens, validates and
+exports as before, and becomes bp-core the first time it is saved. The bulk
+migration through transfer bundles is then a tidy-up with a dry run, not a
+precondition for deploying the code. The cost is that the mapping is loaded by
+every reader; it is a table, and small.
+
+**Some names stay ArchiMate for now.** The npm packages are still
+`@dlab5/archimate-*` and the MCP server still registers as `archimate`,
+because every client that added the server did so by that name. Renaming them
+is a separate, mechanical change with its own notice to MCP users.

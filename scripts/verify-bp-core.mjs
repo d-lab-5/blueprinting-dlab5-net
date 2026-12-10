@@ -4,10 +4,10 @@
  *
  *   npm run verify:bp-core
  *
- * Four checks, all offline:
+ * Five checks, all offline:
  *
- *   1. Every committed ArchiMate model (docs/**\/*.ttl) migrates, and the
- *      migrated model conforms to the shapes. These are real models with real
+ *   1. Every committed model (docs/**\/*.ttl) conforms to the shapes, and the
+ *      legacy ArchiMate fixture migrates and then conforms too. These are real models with real
  *      relationships; a shape that rejects one of them is wrong, or the model is.
  *   2. Every relationship the ArchiMate 3.2 matrix permits DIRECTLY, mapped
  *      into bp-core, is permitted by the shapes. So no model that was valid
@@ -17,6 +17,8 @@
  *      process with no realm, an influence that lands on a container. Shapes
  *      that accept everything would pass checks 1 and 2.
  *   4. Migration is deterministic: the same input gives the same bytes.
+ *   5. The matrix the metamodel generator computes from the shapes agrees
+ *      with pySHACL on every (kind, relationship, kind) cell.
  *
  * SHACL runs in pySHACL (the engine the ontology engine standardises on), from
  * the repository's .venv: `npm run setup:python` installs it. Without it the
@@ -32,6 +34,12 @@ import {
   REALM_IRI,
   migrateArchimateTurtle,
 } from "@dlab5/archimate-exchange";
+import {
+  ELEMENTS,
+  ELEMENT_TYPE_IDS,
+  RELATIONSHIP_TYPE_IDS,
+  isAllowed,
+} from "@dlab5/archimate-metamodel";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const PY = process.env.BP_PYTHON ?? join(ROOT, ".venv", "bin", "python");
@@ -46,29 +54,40 @@ const pass = (msg) => console.log(`PASS ${msg}`);
 
 /* -- models ---------------------------------------------------------------- */
 
+// The committed models are bp-core now and are validated as they are. The one
+// legacy ArchiMate file kept as a test fixture still has to migrate, because
+// that is the path a product exported before the move takes.
 const models = [];
-for (const dir of readdirSync(join(ROOT, "docs"), { withFileTypes: true })) {
-  if (!dir.isDirectory()) continue;
-  for (const f of readdirSync(join(ROOT, "docs", dir.name))) {
-    if (!f.endsWith(".ttl")) continue;
-    const path = join(ROOT, "docs", dir.name, f);
-    const ttl = readFileSync(path, "utf8");
-    if (!ttl.includes("https://purl.org/archimate#")) continue;
-    models.push({ path, ttl });
+const collect = (dir) => {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) collect(path);
+    else if (entry.name.endsWith(".ttl")) models.push({ path, ttl: readFileSync(path, "utf8") });
   }
-}
+};
+collect(join(ROOT, "docs"));
+collect(join(ROOT, "packages", "core", "__tests__", "fixtures"));
 
-const migrated = [];
+const checked = [];
+let legacy = 0;
 for (const { path, ttl } of models) {
+  if (!ttl.includes("https://purl.org/archimate#")) {
+    checked.push(path);
+    continue;
+  }
+  legacy++;
   const a = await migrateArchimateTurtle(ttl);
   const b = await migrateArchimateTurtle(ttl);
   const out = join(work, basename(path));
   writeFileSync(out, a.turtle);
-  migrated.push(out);
+  checked.push(out);
   if (a.turtle !== b.turtle) fail(`${basename(path)}: migration is not deterministic`);
   if (a.turtle.includes("purl.org/archimate")) fail(`${basename(path)}: archimate: term left`);
 }
-pass(`${models.length} committed ArchiMate models migrate, deterministically`);
+const docsLegacy = models.filter((m) => m.path.includes("/docs/") && m.ttl.includes("https://purl.org/archimate#"));
+if (docsLegacy.length) fail(`${docsLegacy.length} committed model(s) under docs/ are still ArchiMate: npm run migrate:bp-core`);
+pass(`${models.length - legacy} bp-core models found; ${legacy} legacy ArchiMate model(s) migrate, deterministically`);
 
 /* -- matrix fixture -------------------------------------------------------- */
 
@@ -111,6 +130,36 @@ mappable.forEach((c, i) => {
 const matrixFile = join(work, "matrix.ttl");
 writeFileSync(matrixFile, fixture.join(""));
 
+/* -- the generated matrix ------------------------------------------------- */
+
+// The metamodel evaluates the shapes itself (scripts/gen-metamodel.mjs), so
+// the editor and the MCP tools can answer without a SHACL engine. That
+// evaluator is a second reading of the shapes; this proves it reads them as
+// pySHACL does, for every kind, every relationship and every kind.
+const kindNode = (name, k) => {
+  const e = ELEMENTS[k];
+  const iri = `<https://example.org/k/${name}>`;
+  let s = `${iri} a <${BP}${e.cls}> ; <http://purl.org/dc/terms/identifier> "${name}" ; <http://www.w3.org/2000/01/rdf-schema#label> "${name}"`;
+  if (e.realm) s += ` ; <${BP}realm> <${REALM_IRI[e.realm]}>`;
+  return { iri, decl: s + " .\n" };
+};
+const kindCells = new Map();
+const kindFixture = [];
+let n = 0;
+for (const s of ELEMENT_TYPE_IDS) {
+  for (const r of RELATIONSHIP_TYPE_IDS) {
+    for (const o of ELEMENT_TYPE_IDS) {
+      const a = kindNode(`s${n}`, s);
+      const b = kindNode(`o${n}`, o);
+      kindFixture.push(a.decl, b.decl, `${a.iri} <${BP}${r}> ${b.iri} .\n`);
+      kindCells.set(`https://example.org/k/s${n}`, { s, r, o, allowed: isAllowed(s, r, o) });
+      n++;
+    }
+  }
+}
+const kindsFile = join(work, "kinds.ttl");
+writeFileSync(kindsFile, kindFixture.join(""));
+
 /* -- negative fixtures ----------------------------------------------------- */
 
 const el = (n, cls, realm) =>
@@ -150,7 +199,7 @@ if (!shacl) {
 }
 
 const results = new Map(
-  execFileSync(PY, [join(ROOT, "scripts", "validate-shacl.py"), ...migrated, matrixFile, ...negFiles.map((n) => n.f)], {
+  execFileSync(PY, [join(ROOT, "scripts", "validate-shacl.py"), ...checked, matrixFile, kindsFile, ...negFiles.map((n) => n.f)], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   })
@@ -160,7 +209,7 @@ const results = new Map(
     .map((r) => [r.file, r])
 );
 
-for (const f of migrated) {
+for (const f of checked) {
   const r = results.get(f);
   if (r.conforms) pass(`${basename(f)} conforms to bp-core`);
   else {
@@ -189,6 +238,21 @@ console.log(
   `INFO ${refusedDerived.length} of ${mappable.length - direct} derived ArchiMate relationships are refused by bp-core` +
     (process.argv.includes("--verbose") ? ":\n     " + refusedDerived.sort().join("\n     ") : " (--verbose lists them)")
 );
+
+const shaclRefused = new Set(results.get(kindsFile).violations.map((v) => v.focus));
+const disagree = [];
+for (const [iri, c] of kindCells) {
+  const shaclAllows = !shaclRefused.has(iri);
+  if (shaclAllows !== c.allowed) {
+    disagree.push(`${c.s} -${c.r}-> ${c.o}: metamodel ${c.allowed ? "allows" : "refuses"}, SHACL ${shaclAllows ? "allows" : "refuses"}`);
+  }
+}
+if (disagree.length) {
+  fail(`the generated matrix disagrees with pySHACL on ${disagree.length} of ${kindCells.size} cells`);
+  for (const d of disagree.slice(0, 20)) console.log(`     ${d}`);
+} else {
+  pass(`the generated matrix agrees with pySHACL on all ${kindCells.size} cells`);
+}
 
 for (const { name, f } of negFiles) {
   if (results.get(f).conforms) fail(`accepted, but must be refused: ${name}`);

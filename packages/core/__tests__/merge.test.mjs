@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 
 import { mergeModels, parseAbox, validateModel, hasErrors } from "../dist/index.js";
 
-const el = (id, name = id, type = "ApplicationComponent") => ({ id, type, name, properties: {} });
-const rel = (id, source, target, type = "serving") => ({ id, type, source, target, properties: {} });
+const el = (id, name = id, type = "Container") => ({ id, type, name, properties: {} });
+const rel = (id, source, target, type = "serves") => ({ id, type, source, target, properties: {} });
 const model = (elements, relationships = []) => ({ projectSlug: "x", elements, relationships });
 
 test("two files that both number a relationship r1 keep both", () => {
@@ -13,7 +13,7 @@ test("two files that both number a relationship r1 keep both", () => {
   const b = model([el("c"), el("d")], [rel("r1", "c", "d")]);
   const { model: merged, addedRelationships } = mergeModels(model([]), [a, b]);
   assert.equal(addedRelationships, 2);
-  assert.deepEqual(merged.relationships.map((r) => r.id).sort(), ["a-serving-b", "c-serving-d"]);
+  assert.deepEqual(merged.relationships.map((r) => r.id).sort(), ["a-serves-b", "c-serves-d"]);
 });
 
 test("the same element and the same relationship twice are added once", () => {
