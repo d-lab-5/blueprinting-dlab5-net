@@ -3,6 +3,9 @@
 Blueprinting's own modelling language (ADR-0016). Every definition here is
 written for Blueprinting; nothing is quoted from a specification.
 
+The two Turtle files are **CC-BY-4.0** (see `LICENSE` here), unlike the rest
+of the repository, which is GPL-3.0-or-later.
+
 | File | What it is |
 |---|---|
 | `bp-core.ttl` | The vocabulary: 50 element classes typed with gUFO, the categories the shapes reason over, 11 relationship properties, the realm and access-mode SKOS schemes, and the bookkeeping terms (`bp:Relationship`, `bp:Property`, `bp:languageVersion`). |

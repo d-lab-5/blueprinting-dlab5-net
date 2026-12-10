@@ -45,7 +45,7 @@
 <https://blueprinting.dlab5.net/ns/core-shapes>
     a owl:Ontology ;
     rdfs:label "bp-core shapes"@en ;
-    dcterms:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "0.1.0" ;
     owl:imports <https://blueprinting.dlab5.net/ns/core> .
 

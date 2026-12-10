@@ -1,0 +1,21 @@
+bp-core — the Blueprinting modelling language
+ontology/core/bp-core.ttl and ontology/core/bp-core-shapes.ttl
+
+Copyright (C) 2026 Systems LAB 5
+
+These two files are licensed under the Creative Commons Attribution 4.0
+International licence (CC-BY-4.0):
+
+    https://creativecommons.org/licenses/by/4.0/legalcode
+
+You may share and adapt them for any purpose, including commercially, provided
+you give appropriate credit, link to the licence, and indicate if changes were
+made. A suitable credit is:
+
+    bp-core by Systems LAB 5 (D-LAB-5), https://github.com/d-lab-5/blueprinting-dlab5-net, CC-BY-4.0
+
+The rest of this repository, including the code that reads these files, is
+GPL-3.0-or-later; see LICENSE and COPYRIGHT at the repository root. The
+ontology carries a different licence on purpose (ADR-0016): blueprints typed
+with bp-core terms may be part of commercial work, and a vocabulary should not
+impose copyleft on the data written in it.

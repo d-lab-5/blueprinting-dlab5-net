@@ -145,9 +145,11 @@ mapping table, once a machine-readable ArchiMate 4 exists. ADR-0007's overlay
 stays: conventions are still annotations in a separate file, now over
 bp-core.
 
-**Licence.** The ontology files currently carry the repository's
-GPL-3.0-or-later. Whether to publish them as CC-BY-4.0 instead, the usual
-licence for ontologies and the one gUFO uses, is an open question for the
-owner; it would let commercial blueprints use the terms with attribution only.
-No third-party ontology file is vendored: gUFO, PROV-O, ORG, SKOS and DCAT are
-referenced by IRI.
+**Licence: CC-BY-4.0 for the ontology, GPL for the code.** The owner chose
+this on 2026-12-10. `bp-core.ttl` and `bp-core-shapes.ttl` carry
+`dcterms:license` CC-BY-4.0, with the terms in `ontology/core/LICENSE` and an
+entry in `NOTICE`; everything else stays GPL-3.0-or-later. A vocabulary is data
+that models are written in, and copyleft on it would reach into every
+blueprint, including commercial OVS and DHC work. CC-BY-4.0 is also what gUFO
+uses. No third-party ontology file is vendored: gUFO, PROV-O, ORG, SKOS and
+DCAT are referenced by IRI.

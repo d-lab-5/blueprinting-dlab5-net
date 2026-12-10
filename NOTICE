@@ -51,6 +51,16 @@ The machine-readable ArchiMate 3.2 vocabulary and relationship matrix that
 copy; full terms in `ontology/upstream/LICENSE`, attribution in
 `ontology/NOTICE`.
 
+### bp-core — `ontology/core/`
+
+    Copyright (C) 2026 Systems LAB 5
+    CC-BY-4.0
+
+Our own ontology and SHACL shapes (ADR-0016). Licensed CC-BY-4.0 rather than
+GPL so that blueprints written in its terms carry no copyleft; terms in
+`ontology/core/LICENSE`. It references gUFO, PROV-O, ORG, SKOS, DCAT and Dublin
+Core by IRI and includes none of them.
+
 ---
 
 ## Fetched, not included

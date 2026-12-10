@@ -44,7 +44,7 @@
     dcterms:title "bp-core: the Blueprinting modelling language"@en ;
     dcterms:description "Terms for describing digital products and platforms: their structure, their behaviour, the reasons behind them and the plan that changes them. Typed with gUFO; aligned to PROV-O, ORG, SKOS and DCAT."@en ;
     dcterms:creator "D-LAB-5" ;
-    dcterms:license <https://spdx.org/licenses/GPL-3.0-or-later> ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "0.1.0" ;
     bp:languageVersion "bp-core/0.1" ;
     rdfs:seeAlso <https://c4model.com/> , <http://purl.org/nemo/gufo#> , <http://www.w3.org/ns/prov#> .
