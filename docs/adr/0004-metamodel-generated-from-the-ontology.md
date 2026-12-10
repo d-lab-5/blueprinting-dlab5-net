@@ -1,6 +1,6 @@
 # ADR-0004 — The ArchiMate metamodel is generated, not hand-written
 
-- Status: accepted
+- Status: superseded by ADR-0016 (generation stays; its source moves to bp-core)
 - Date: 2026-08-23
 
 ## Context
