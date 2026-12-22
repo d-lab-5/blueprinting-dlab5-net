@@ -41,7 +41,7 @@ Planned packages, added when their work package starts, not scaffolded empty:
 ## Commands
 
 ```bash
-npm ci && npm --prefix backend ci   # two installs; the backend has its own tree
+npm ci && npm --prefix backend install   # backend: install, never ci — amplify.yml says why
 npm --prefix backend run sandbox:once   # deploy a personal AWS sandbox + sync outputs
 npm run backend:sync-outputs        # copies amplify_outputs.json into the site
 npm run dev:web                     # http://localhost:8000

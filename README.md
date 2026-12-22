@@ -37,7 +37,7 @@ model to LLM agents.
 
 ```bash
 nvm use                              # Node 22
-npm ci && npm --prefix backend ci    # the backend has its own dependency tree
+npm ci && npm --prefix backend install   # the backend: install, not ci; see amplify.yml
 npm run backend:sandbox              # provision a personal AWS sandbox
 npm run backend:sync-outputs
 npm run dev:web                      # http://localhost:8000
