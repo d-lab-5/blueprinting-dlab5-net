@@ -272,6 +272,11 @@ These are things that will bite. Each is load-bearing and has cost someone time.
     Confirm the change actually shipped rather than trusting the build:
     `grep -ro "bp-your-class{[^}]*}" packages/site/public/*.css`. More than one
     `styles.*.css` in `public/` is the symptom.
+15. **Deploy a reader before the writer that needs it.** `parseAbox` refuses a
+    file in a language it does not know. It used to return an empty model, and
+    the next save would have replaced the real one with it, with a matching
+    ETag. The site and the hosted MCP server deploy separately, so a change to
+    the stored format goes to both as a reader first, then as a writer.
 
 **`mcp/project-docs/` is a second, separate document store**, for working
 files shared between claude.ai and Claude Code: Python, its own SAM stack,

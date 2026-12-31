@@ -174,6 +174,65 @@ function readProperties(store: Store, subject: Quad_Subject): Properties {
   return out;
 }
 
+/**
+ * The file is a model this build has no reader for.
+ *
+ * Its own class so a caller can tell it from a Turtle syntax error.
+ */
+export class UnknownModelLanguageError extends Error {
+  constructor(found: string) {
+    super(
+      `This model is written in a language this version cannot read (${found}). ` +
+        `Nothing was changed. Reload the page, or update this tool, and try again.`
+    );
+    this.name = "UnknownModelLanguageError";
+  }
+}
+
+/**
+ * Refuses a file in another modelling language.
+ *
+ * Skipping what it does not know, the reader below would find nothing in such
+ * a file and return an empty model. The next save then replaces the real
+ * model with that empty one, and the ETag precondition does not object,
+ * because the file really is the one that was read. Refusing is the only
+ * place that loss can be stopped.
+ *
+ * An ArchiMate edition is a number ("3.2") and any edition is still read. A
+ * file with no stamp is read too, as long as it uses ArchiMate terms.
+ */
+function refuseUnknownLanguage(store: Store): void {
+  for (const stamp of store.getObjects(
+    null,
+    namedNode(BP.languageVersion),
+    null
+  )) {
+    if (!/^\d/.test(stamp.value)) {
+      throw new UnknownModelLanguageError(stamp.value);
+    }
+  }
+
+  // `bp:` holds only bookkeeping here (iri.ts); a thing typed with it is an
+  // element of another language, even when ArchiMate terms sit beside it.
+  let usesArchimate = false;
+  let stamped = false;
+  for (const q of store.getQuads(null, null, null, null)) {
+    if (q.predicate.value === RDF_TYPE && q.object.value.startsWith(BP_NS)) {
+      throw new UnknownModelLanguageError(q.object.value);
+    }
+    if (q.predicate.value === BP.languageVersion) stamped = true;
+    if (
+      archimateLocalName(q.predicate.value) ||
+      archimateLocalName(q.object.value)
+    ) {
+      usesArchimate = true;
+    }
+  }
+  if (store.size > 0 && !stamped && !usesArchimate) {
+    throw new UnknownModelLanguageError("no ArchiMate terms found");
+  }
+}
+
 function firstLiteral(
   store: Store,
   subject: Quad_Subject,
@@ -196,9 +255,13 @@ function firstLiteral(
  * from its endpoints. That asymmetry is what lets a hand-edited or externally
  * generated file — one that knows nothing about `bp:` — round-trip correctly,
  * just with regenerated ids.
+ *
+ * Throws `UnknownModelLanguageError` for a file in another language, rather
+ * than reading it as empty.
  */
 export function parseAbox(turtle: string, projectSlug: string): AbModel {
   const store = new Store(new Parser().parse(turtle));
+  refuseUnknownLanguage(store);
 
   /* -- elements ----------------------------------------------------------- */
 
