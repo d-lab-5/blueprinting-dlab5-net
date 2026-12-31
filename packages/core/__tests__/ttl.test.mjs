@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { LANGUAGE_VERSION } from "@dlab5/archimate-metamodel";
 import {
+  UnknownModelLanguageError,
   emptyModel,
   hasErrors,
   parseAbox,
@@ -211,6 +212,46 @@ test("an unstamped file is read, not refused", async () => {
   const model = parseAbox(plain, "demo");
   assert.equal(model.elements.length, 1);
   assert.equal(model.languageVersion, LANGUAGE_VERSION);
+});
+
+/* -- files in another language -------------------------------------------- */
+
+const BP_CORE_ELEMENT = `
+  @prefix bp: <https://blueprinting.dlab5.net/ns#> .
+  @prefix dcterms: <http://purl.org/dc/terms/> .
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  <https://blueprinting.dlab5.net/i/demo/Goal/g1>
+      a bp:Goal ; dcterms:identifier "g1" ; rdfs:label "A goal" .
+`;
+const BP_CORE_STAMP = `
+  <https://blueprinting.dlab5.net/i/demo/model>
+      <https://blueprinting.dlab5.net/ns#languageVersion> "bp-core/0.1" .
+`;
+
+test("a bp-core file is refused, never read as an empty model", () => {
+  // Read as empty, the next save would replace the real model with nothing,
+  // and the ETag would match. Each sign of the language is enough alone.
+  for (const [what, ttl] of [
+    ["stamped", BP_CORE_ELEMENT + BP_CORE_STAMP],
+    ["unstamped", BP_CORE_ELEMENT],
+    ["stamped, with no elements yet", BP_CORE_STAMP],
+  ]) {
+    assert.throws(() => parseAbox(ttl, "demo"), UnknownModelLanguageError, what);
+  }
+});
+
+test("a file mixing bp-core elements into ArchiMate is refused too", async () => {
+  const mixed = (await serializeAbox(roadmap)) + BP_CORE_ELEMENT;
+  assert.throws(() => parseAbox(mixed, "blueprinting"), UnknownModelLanguageError);
+});
+
+test("Turtle that is not a model at all is refused", () => {
+  const other = `<https://example.org/a> <https://example.org/b> "c" .`;
+  assert.throws(() => parseAbox(other, "demo"), /no ArchiMate terms found/);
+});
+
+test("an empty file is an empty model, not another language", () => {
+  assert.deepEqual(parseAbox("", "demo").elements, []);
 });
 
 /* -- validation ----------------------------------------------------------- */
