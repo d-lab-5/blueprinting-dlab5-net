@@ -14,7 +14,7 @@ export {
   PropertiesSchema,
 } from "./schema.js";
 
-export { parseAbox, serializeAbox } from "./ttl.js";
+export { UnknownModelLanguageError, parseAbox, serializeAbox } from "./ttl.js";
 
 export { hasErrors, validateModel } from "./validate.js";
 export type { Finding, Severity } from "./validate.js";

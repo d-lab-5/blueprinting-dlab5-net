@@ -24,6 +24,7 @@
  * That is not a limitation of the check — it is ADR-0002's invariant, and the
  * one a shell change is most likely to break.
  */
+import { ELEMENT_TYPE_IDS } from "@dlab5/archimate-metamodel";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1024,7 +1025,7 @@ async function ganttImport(cdp) {
     v.summary ?? "no summary"
   );
   check(
-    /1 plateau, 2 work packages, 1 milestone/.test(v.summary ?? ""),
+    /1 target state, 2 work packages, 1 milestone/.test(v.summary ?? ""),
     "the preview counts sections, tasks and milestones correctly",
     v.summary ?? ""
   );
@@ -1600,8 +1601,8 @@ const main = async () => {
     `${landing.value.constellationLayers} layers`
   );
   check(
-    landing.value.constellationNodes === 60,
-    "the constellation draws all 60 element types",
+    landing.value.constellationNodes === ELEMENT_TYPE_IDS.length,
+    `the constellation draws all ${ELEMENT_TYPE_IDS.length} element types`,
     `${landing.value.constellationNodes} nodes`
   );
 

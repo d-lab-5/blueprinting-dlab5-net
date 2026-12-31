@@ -78,7 +78,7 @@ try {
     name: "Migrate the ledger",
     properties: { startDate: "2026-09-01", endDate: "2026-09-30", status: "planned" },
   });
-  check(/Added Work Package/.test(wp), "add_element creates an element", wp.trim());
+  check(/Added Work package/.test(wp), "add_element creates an element", wp.trim());
 
   const del = await call("add_element", {
     project: slug,
@@ -125,7 +125,7 @@ try {
     type: "Wormhole",
     name: "Nope",
   });
-  check(/not an element type/.test(bogus), "an invented element type is refused");
+  check(/not a \S+ element type/.test(bogus), "an invented element type is refused");
 
   /* -- reading ------------------------------------------------------------ */
 

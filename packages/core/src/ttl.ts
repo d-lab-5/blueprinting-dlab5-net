@@ -183,6 +183,75 @@ function readProperties(store: Store, subject: Quad_Subject): Properties {
   return out;
 }
 
+/**
+ * The file is a model this build has no reader for.
+ *
+ * Its own class so a caller can tell it from a Turtle syntax error.
+ */
+export class UnknownModelLanguageError extends Error {
+  constructor(found: string) {
+    super(
+      `This model is written in a language this version cannot read (${found}). ` +
+        `Nothing was changed. Reload the page, or update this tool, and try again.`
+    );
+    this.name = "UnknownModelLanguageError";
+  }
+}
+
+/** [major, minor] of a bp-core stamp, or null when it is not one. */
+function bpCoreVersion(stamp: string): [number, number] | null {
+  const m = stamp.match(/^bp-core\/(\d+)\.(\d+)$/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/**
+ * Refuses a file stamped with a language newer than this build, or unknown.
+ *
+ * Skipping what it does not know, the reader below would return a model with
+ * less in it than the file holds. The next save then replaces the real model
+ * with that remainder, and the ETag precondition does not object, because the
+ * file really is the one that was read. Refusing is the only place that loss
+ * can be stopped.
+ *
+ * Runs before migration, which rewrites the stamp. An ArchiMate edition is a
+ * bare number ("3.2") and is migrated; bp-core is read up to our own version.
+ */
+function refuseUnknownVersion(quads: readonly Quad[]): void {
+  const [major, minor] = bpCoreVersion(LANGUAGE_VERSION)!;
+  for (const q of quads) {
+    if (q.predicate.value !== BP.languageVersion) continue;
+    const stamp = q.object.value;
+    if (/^\d/.test(stamp)) continue;
+    const found = bpCoreVersion(stamp);
+    const known =
+      found &&
+      (found[0] < major || (found[0] === major && found[1] <= minor));
+    if (!known) throw new UnknownModelLanguageError(stamp);
+  }
+}
+
+/** Refuses bp-core elements of an unknown class, and files that are no model. */
+function refuseUnknownTerms(store: Store): void {
+  let isModel = store.countQuads(null, namedNode(BP.languageVersion), null, null) > 0;
+  for (const q of store.getQuads(null, namedNode(RDF_TYPE), null, null)) {
+    const cls = bpLocalName(q.object.value);
+    if (!cls) continue;
+    isModel = true;
+    if (q.object.value === BP.Property || q.object.value === BP.Relationship) {
+      continue;
+    }
+    const realm = firstLiteral(store, q.subject as Quad_Subject, BP.realm);
+    if (!kindOf(cls, realm)) {
+      throw new UnknownModelLanguageError(
+        `${q.subject.value} is a bp:${cls}${realm ? "" : " with no realm"}`
+      );
+    }
+  }
+  if (store.size > 0 && !isModel) {
+    throw new UnknownModelLanguageError("no bp-core or ArchiMate terms found");
+  }
+}
+
 function firstLiteral(
   store: Store,
   subject: Quad_Subject,
@@ -210,9 +279,13 @@ function firstLiteral(
  * same mapping the bundle migration uses (ADR-0016), and reports
  * `migratedFrom`. Saving it writes bp-core, so a product moves to the new
  * language the first time anyone saves it, and none breaks before then.
+ *
+ * Throws `UnknownModelLanguageError` for a file it could only read in part,
+ * rather than returning less than the file holds.
  */
 export function parseAbox(turtle: string, projectSlug: string): AbModel {
   let quads: Quad[] = new Parser().parse(turtle);
+  refuseUnknownVersion(quads);
   let migratedFrom: string | undefined;
   if (usesArchimate(quads)) {
     const migrated = migrateArchimateQuads(quads);
@@ -220,6 +293,7 @@ export function parseAbox(turtle: string, projectSlug: string): AbModel {
     migratedFrom = `ArchiMate ${migrated.report.from ?? "3.2"}`;
   }
   const store = new Store(quads);
+  refuseUnknownTerms(store);
 
   /* -- elements ----------------------------------------------------------- */
 

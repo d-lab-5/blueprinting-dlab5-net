@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { LANGUAGE_VERSION } from "@dlab5/archimate-metamodel";
 import {
+  UnknownModelLanguageError,
   emptyModel,
   hasErrors,
   parseAbox,
@@ -248,6 +249,54 @@ test("an unstamped file is read, not refused", async () => {
   const model = parseAbox(plain, "demo");
   assert.equal(model.elements.length, 1);
   assert.equal(model.languageVersion, LANGUAGE_VERSION);
+});
+
+/* -- files this build cannot read in full --------------------------------- */
+
+const element = (cls) => `
+  @prefix bp: <https://blueprinting.dlab5.net/ns#> .
+  @prefix dcterms: <http://purl.org/dc/terms/> .
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  <https://blueprinting.dlab5.net/i/demo/${cls}/g1>
+      a bp:${cls} ; dcterms:identifier "g1" ; rdfs:label "One" .
+`;
+const stamp = (version) => `
+  <https://blueprinting.dlab5.net/i/demo/model>
+      <https://blueprinting.dlab5.net/ns#languageVersion> "${version}" .
+`;
+
+test("a newer or unknown language is refused, never read in part", () => {
+  // Read in part, the next save would replace the real model with what was
+  // left of it, and the ETag would match.
+  for (const version of ["bp-core/0.2", "bp-core/1.0", "something-else/1"]) {
+    assert.throws(
+      () => parseAbox(element("Goal") + stamp(version), "demo"),
+      UnknownModelLanguageError,
+      version
+    );
+  }
+});
+
+test("our own version is read, stamped or not", () => {
+  for (const ttl of [element("Goal") + stamp(LANGUAGE_VERSION), element("Goal")]) {
+    assert.equal(parseAbox(ttl, "demo").elements.length, 1);
+  }
+  assert.deepEqual(parseAbox(stamp(LANGUAGE_VERSION), "demo").elements, []);
+});
+
+test("an element this build has no class for is refused, not dropped", () => {
+  assert.throws(() => parseAbox(element("Wormhole"), "demo"), /bp:Wormhole/);
+  // A process needs a realm to be a kind at all.
+  assert.throws(() => parseAbox(element("Process"), "demo"), /with no realm/);
+});
+
+test("Turtle that is not a model at all is refused", () => {
+  const other = `<https://example.org/a> <https://example.org/b> "c" .`;
+  assert.throws(() => parseAbox(other, "demo"), UnknownModelLanguageError);
+});
+
+test("an empty file is an empty model, not another language", () => {
+  assert.deepEqual(parseAbox("", "demo").elements, []);
 });
 
 /* -- validation ----------------------------------------------------------- */

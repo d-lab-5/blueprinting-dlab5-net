@@ -42,7 +42,7 @@ Planned packages, added when their work package starts, not scaffolded empty:
 ## Commands
 
 ```bash
-npm ci && npm --prefix backend ci   # two installs; the backend has its own tree
+npm ci && npm --prefix backend install   # backend: install, never ci — amplify.yml says why
 npm --prefix backend run sandbox:once   # deploy a personal AWS sandbox + sync outputs
 npm run backend:sync-outputs        # copies amplify_outputs.json into the site
 npm run dev:web                     # http://localhost:8000
@@ -281,6 +281,11 @@ These are things that will bite. Each is load-bearing and has cost someone time.
     Confirm the change actually shipped rather than trusting the build:
     `grep -ro "bp-your-class{[^}]*}" packages/site/public/*.css`. More than one
     `styles.*.css` in `public/` is the symptom.
+15. **Deploy a reader before the writer that needs it.** `parseAbox` refuses a
+    file it cannot read in full. It used to return an empty model, and
+    the next save would have replaced the real one with it, with a matching
+    ETag. The site and the hosted MCP server deploy separately, so a change to
+    the stored format goes to both as a reader first, then as a writer.
 
 **`mcp/project-docs/` is a second, separate document store**, for working
 files shared between claude.ai and Claude Code: Python, its own SAM stack,

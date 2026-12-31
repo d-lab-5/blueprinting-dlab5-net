@@ -1,0 +1,23 @@
+# Every first-party text file is stored and checked out with LF, on every
+# platform. Without this, a Windows clone with core.autocrlf=true writes CRLF,
+# and `npm run gen:metamodel` — which writes LF — leaves every generated file
+# showing as modified even though `git diff --exit-code` passes.
+* text=auto eol=lf
+
+# The vendored SAP skills keep upstream's bytes exactly, CRLF included:
+# scripts/sync-sap-skills.sh copies them, and normalising them would turn every
+# re-sync into a whole-tree line-ending diff. Our own skill is ours, so it is LF.
+.claude/skills/** -text
+.claude/skills/dlab5-git-push/** text eol=lf
+
+# Binary, whatever the heuristic thinks.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf  binary
+*.zip  binary
