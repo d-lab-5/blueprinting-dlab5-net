@@ -45,22 +45,22 @@ export function toScheduleGraph(model: AbModel): ScheduleGraph {
 
   const deliverableToPlateau = new Map<string, string>();
   for (const rel of model.relationships) {
-    if (rel.type !== "realization") continue;
+    if (rel.type !== "realizes") continue;
     const source = byId.get(rel.source);
     const target = byId.get(rel.target);
-    if (target?.type === "Plateau" && source?.type === "Deliverable") {
+    if (target?.type === "TargetState" && source?.type === "Deliverable") {
       deliverableToPlateau.set(source.id, target.id);
     }
   }
 
   const plateauOf = new Map<string, string>();
   for (const rel of model.relationships) {
-    if (rel.type !== "realization") continue;
+    if (rel.type !== "realizes") continue;
     const source = byId.get(rel.source);
     const target = byId.get(rel.target);
     if (source?.type !== "WorkPackage") continue;
     const plateau =
-      target?.type === "Plateau"
+      target?.type === "TargetState"
         ? target.id
         : target?.type === "Deliverable"
           ? deliverableToPlateau.get(target.id)
@@ -70,7 +70,7 @@ export function toScheduleGraph(model: AbModel): ScheduleGraph {
 
   const predecessorOf = new Map<string, string>();
   for (const rel of model.relationships) {
-    if (rel.type !== "triggering") continue;
+    if (rel.type !== "triggers") continue;
     const source = byId.get(rel.source);
     const target = byId.get(rel.target);
     if (!source || !target) continue;
@@ -81,7 +81,7 @@ export function toScheduleGraph(model: AbModel): ScheduleGraph {
 
   const parentOf = new Map<string, string>();
   for (const rel of model.relationships) {
-    if (rel.type !== "composition" && rel.type !== "aggregation") continue;
+    if (rel.type !== "composedOf" && rel.type !== "aggregates") continue;
     const parent = byId.get(rel.source);
     const child = byId.get(rel.target);
     if (parent?.type !== "WorkPackage" || child?.type !== "WorkPackage") continue;
@@ -128,7 +128,7 @@ export function derivePlateauDates(
   const dates = new Map<string, PlateauDate>();
 
   for (const plateau of model.elements) {
-    if (plateau.type === "Plateau") {
+    if (plateau.type === "TargetState") {
       dates.set(plateau.id, { from: 0, realisedBy: 0 });
     }
   }
@@ -187,7 +187,7 @@ export function orderedPlateaus(
   };
 
   return model.elements
-    .filter((e) => e.type === "Plateau")
+    .filter((e) => e.type === "TargetState")
     .sort((a, b) => {
       const ra = rank(a.id);
       const rb = rank(b.id);

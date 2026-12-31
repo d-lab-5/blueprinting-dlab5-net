@@ -4,10 +4,9 @@ import type {
 } from "@dlab5/archimate-metamodel";
 
 /**
- * ArchiMate Properties — the specification's own key/value escape hatch
- * (section 2.2). Scheduling data lives here rather than in bespoke fields,
- * because this is what round-trips through the Open Exchange format into
- * Archi: `startDate`, `endDate`, `status`, `progress`.
+ * Free key/value properties (`bp:hasProperty`). Scheduling data lives here
+ * rather than in bespoke fields, because this is what round-trips through the
+ * Open Exchange format into Archi: `startDate`, `endDate`, `status`.
  */
 export type Properties = Record<string, string>;
 
@@ -32,11 +31,11 @@ export interface AbRelationship {
   properties: Properties;
 }
 
-/** One project's ArchiMate ABox: the whole graph, as read from its .ttl. */
+/** One project's ABox: the whole graph, as read from its .ttl. */
 export interface AbModel {
   projectSlug: string;
   /**
-   * The ArchiMate version this model conforms to, e.g. "3.2".
+   * The language version this model conforms to, e.g. "bp-core/0.1".
    *
    * Set from the .ttl when reading and stamped back when writing, so a model
    * keeps the version it was authored against even if the platform later knows
@@ -44,6 +43,11 @@ export interface AbModel {
    * build's LANGUAGE_VERSION.
    */
   languageVersion?: string;
+  /**
+   * Set when the file read was in another language and was migrated on the
+   * way in, e.g. "ArchiMate 3.2" (ADR-0016). Never written back.
+   */
+  migratedFrom?: string;
   elements: AbElement[];
   relationships: AbRelationship[];
 }

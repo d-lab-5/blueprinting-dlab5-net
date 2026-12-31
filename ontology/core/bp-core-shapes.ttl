@@ -250,8 +250,11 @@ bp:AccessesShape a sh:NodeShape ;
 bp:InfluencesShape a sh:NodeShape ;
     rdfs:label "influences"@en ;
     sh:targetSubjectsOf bp:influences ;
-    sh:message "Influence always lands on a motivation element."@en ;
-    sh:property [ sh:path bp:influences ; sh:node bp:MotivationOrGrouping ] .
+    sh:message "Influence always lands on a motivation element (or a grouping)."@en ;
+    sh:or (
+        [ sh:class bp:Grouping ]
+        [ sh:property [ sh:path bp:influences ; sh:node bp:MotivationOrGrouping ] ]
+    ) .
 
 bp:TriggersShape a sh:NodeShape ;
     rdfs:label "triggers"@en ;
@@ -337,12 +340,22 @@ bp:ElementShape a sh:NodeShape ;
 bp:RealmRequiredShape a sh:NodeShape ;
     rdfs:label "realm required"@en ;
     sh:targetClass bp:Process , bp:Interaction , bp:Event , bp:Function , bp:Service ,
-                   bp:Interface , bp:Collaboration , bp:InformationObject ;
+                   bp:Interface , bp:Collaboration ;
     sh:property [
         sh:path bp:realm ;
         sh:minCount 1 ;
         sh:in ( bp:BusinessRealm bp:ApplicationRealm bp:TechnologyRealm ) ;
         sh:message "This kind of element exists in more than one realm, so it must say which: business, application or technology."@en ;
+    ] .
+
+bp:InformationRealmShape a sh:NodeShape ;
+    rdfs:label "information realm"@en ;
+    sh:targetClass bp:InformationObject ;
+    sh:property [
+        sh:path bp:realm ;
+        sh:minCount 1 ;
+        sh:in ( bp:BusinessRealm bp:ApplicationRealm ) ;
+        sh:message "An information object is what people talk about (business) or what software stores (application)."@en ;
     ] .
 
 bp:NetworkRealmShape a sh:NodeShape ;

@@ -247,7 +247,7 @@ try {
   );
   check(
     manifestA.languageVersion === manifestB.languageVersion,
-    "the ArchiMate version is preserved"
+    "the language version is preserved"
   );
 
   /* -- 5. documents travel only as far as they are allowed ---------------- */

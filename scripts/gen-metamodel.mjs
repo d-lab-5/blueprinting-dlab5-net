@@ -1,94 +1,156 @@
 #!/usr/bin/env node
 /**
- * Generates packages/metamodel/src/generated/* from the pinned ontology.
+ * Generates packages/metamodel/src/generated/* from bp-core (ADR-0016).
  *
- * Two inputs, two very different shapes:
+ * Three inputs:
  *
- *   ontology/upstream/archimate.ttl        the OWL vocabulary — which element
- *                                          types exist, what they are called,
- *                                          what they mean, and which layer and
- *                                          aspect each belongs to.
+ *   ontology/core/bp-core.ttl              the language: which classes exist,
+ *                                          what they are called and mean, and
+ *                                          which category each belongs to.
+ *   ontology/core/bp-core-shapes.ttl       the rules: which classes need a
+ *                                          realm, and which relationships may
+ *                                          connect which classes.
+ *   ontology/overlay/blueprinting-app-metadata.ttl
+ *                                          this platform's conventions over the
+ *                                          language (ADR-0007).
  *
- *   ontology/upstream/relationships.xml    Appendix B of the specification as
- *                                          data — for every ordered pair of
- *                                          element types, which relationships
- *                                          are permitted.
+ * The output is committed, so Amplify Hosting never runs this script and the
+ * deployed app needs neither the ontology nor an RDF or SHACL toolchain.
  *
- * The output is committed. Amplify Hosting never runs this script, which is
- * why it can depend on an RDF toolchain the deployed app does not have.
+ * ── Element kinds ──────────────────────────────────────────────────────────
  *
- * The TTL is parsed with a small hand-rolled reader rather than n3. The file is
- * machine-generated and uniform (`archimate:X rdf:type owl:Class ;` followed by
- * predicate lines terminated by `.`), and the alternative is making an RDF
- * parser a dependency of a script that runs three times a year.
+ * What a palette offers is an element KIND: a bp-core class, plus a realm for
+ * the classes that need one. Process in the business realm is the kind
+ * "BusinessProcess"; Container needs no realm and is the kind "Container".
+ * A kind id is what the rest of the code calls an element type.
+ *
+ * ── The matrix ─────────────────────────────────────────────────────────────
+ *
+ * MATRIX[source][target] is computed by evaluating the shapes for every pair
+ * of kinds. The shapes are written in one regular form (see the header of
+ * bp-core-shapes.ttl), so evaluating them needs only the class hierarchy, not
+ * a SHACL engine. `verify:bp-core` checks the same shapes with pySHACL, so a
+ * disagreement between this evaluator and a real engine would show there.
+ * bp-core has no derived relationships: every letter is uppercase.
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { Parser, Store } = require("n3");
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const IN_TTL = resolve(ROOT, "ontology/upstream/archimate.ttl");
-const IN_XML = resolve(ROOT, "ontology/upstream/relationships.xml");
-const IN_OVERLAY = resolve(
-  ROOT,
-  "ontology/overlay/blueprinting-app-metadata.ttl"
-);
+const IN_CORE = resolve(ROOT, "ontology/core/bp-core.ttl");
+const IN_SHAPES = resolve(ROOT, "ontology/core/bp-core-shapes.ttl");
+const IN_OVERLAY = resolve(ROOT, "ontology/overlay/blueprinting-app-metadata.ttl");
 const OUT_DIR = resolve(ROOT, "packages/metamodel/src/generated");
-const PINNED = readFileSync(
-  resolve(ROOT, "ontology/upstream/.pinned-commit"),
-  "utf8"
-).trim();
 
-const NS = "https://purl.org/archimate#";
+const BP = "https://blueprinting.dlab5.net/ns#";
+const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+const RDFS = "http://www.w3.org/2000/01/rdf-schema#";
+const OWL = "http://www.w3.org/2002/07/owl#";
+const SH = "http://www.w3.org/ns/shacl#";
+const GUFO = "http://purl.org/nemo/gufo#";
 
 /* -------------------------------------------------------------------------- *
- * TTL
+ * Load
  * -------------------------------------------------------------------------- */
 
-/**
- * Splits the Turtle into subject blocks. Every statement in this file starts at
- * column 0 with `archimate:Name rdf:type …` and ends at the first ` .` on its
- * own line-ending, so blocks are recoverable without a full parser.
- */
-function readBlocks(ttl) {
-  const blocks = [];
-  // Terminator is " ." at the end of the final predicate line, not a "." on a
-  // line of its own. Requiring whitespace before the dot keeps sentence-ending
-  // periods inside rdfs:comment strings from ending a block early — those are
-  // always preceded by a word character.
-  const re = /^archimate:([A-Za-z]+)\s+rdf:type\s+(owl:Class|owl:ObjectProperty)\s*;([\s\S]*?)\s\.\s*$/gm;
-  let m;
-  while ((m = re.exec(ttl)) !== null) {
-    blocks.push({ name: m[1], kind: m[2], body: m[3] });
+const load = (path) => {
+  const store = new Store();
+  store.addQuads(new Parser().parse(readFileSync(path, "utf8")));
+  return store;
+};
+const core = load(IN_CORE);
+const shapes = load(IN_SHAPES);
+const overlayTtl = readFileSync(IN_OVERLAY, "utf8");
+
+const one = (store, s, p) => store.getObjects(s, p, null)[0];
+const all = (store, s, p) => store.getObjects(s, p, null);
+const local = (iri) => (iri.startsWith(BP) ? iri.slice(BP.length) : null);
+const enLiteral = (store, s, p) => {
+  const lits = all(store, s, p).filter((o) => o.termType === "Literal");
+  return (lits.find((l) => l.language === "en") ?? lits[0])?.value;
+};
+
+/** An RDF list as an array of terms. */
+function list(store, head) {
+  const out = [];
+  let node = head;
+  while (node && node.value !== `${RDF}nil`) {
+    out.push(one(store, node, `${RDF}first`));
+    node = one(store, node, `${RDF}rest`);
   }
-  return blocks;
+  return out;
 }
 
-const oneOf = (body, pred) => {
-  const m = body.match(new RegExp(`${pred}\\s+"((?:[^"\\\\]|\\\\.)*)"`));
-  return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n") : undefined;
+const LANGUAGE_VERSION = enLiteral(core, `https://blueprinting.dlab5.net/ns/core`, `${BP}languageVersion`);
+const CORE_VERSION = enLiteral(core, `https://blueprinting.dlab5.net/ns/core`, `${OWL}versionInfo`);
+if (!LANGUAGE_VERSION) throw new Error("bp-core.ttl does not declare bp:languageVersion");
+
+/* -------------------------------------------------------------------------- *
+ * Classes
+ * -------------------------------------------------------------------------- */
+
+const classes = new Set(
+  core.getSubjects(`${RDF}type`, `${OWL}Class`, null).map((s) => local(s.value)).filter(Boolean)
+);
+const supers = {};
+for (const c of classes) {
+  supers[c] = all(core, BP + c, `${RDFS}subClassOf`)
+    .map((o) => local(o.value))
+    .filter(Boolean);
+}
+/** The class itself and every bp: class above it. */
+function closure(c, out = new Set()) {
+  if (out.has(c)) return out;
+  out.add(c);
+  for (const s of supers[c] ?? []) closure(s, out);
+  return out;
+}
+
+const CONCRETE_META = new Set(["Kind", "SubKind", "EventType", "SituationType"].map((m) => GUFO + m));
+const concrete = [...classes]
+  .filter((c) => closure(c).has("Element"))
+  .filter((c) => all(core, BP + c, `${RDF}type`).some((t) => CONCRETE_META.has(t.value)))
+  .sort();
+
+/* -------------------------------------------------------------------------- *
+ * Realms, from the shapes that require one
+ * -------------------------------------------------------------------------- */
+
+const REALMS = {
+  [`${BP}BusinessRealm`]: "business",
+  [`${BP}ApplicationRealm`]: "application",
+  [`${BP}TechnologyRealm`]: "technology",
+  [`${BP}PhysicalRealm`]: "physical",
 };
 
-const superClasses = (body) =>
-  [...body.matchAll(/rdfs:subClassOf\s+archimate:([A-Za-z]+)/g)].map((m) => m[1]);
+/** class -> realms it may take, for every class a realm shape targets. */
+const realmsOf = {};
+for (const shape of shapes.getSubjects(`${SH}targetClass`, null, null)) {
+  for (const prop of all(shapes, shape, `${SH}property`)) {
+    if (one(shapes, prop, `${SH}path`)?.value !== `${BP}realm`) continue;
+    const inList = one(shapes, prop, `${SH}in`);
+    if (!inList) continue;
+    const realms = list(shapes, inList).map((t) => REALMS[t.value]);
+    for (const target of all(shapes, shape, `${SH}targetClass`)) {
+      const c = local(target.value);
+      if (c && c !== "Element") realmsOf[c] = realms;
+    }
+  }
+}
+/** Realms for a class: its own shape's, or the nearest superclass's. */
+function realmsFor(c) {
+  for (const k of closure(c)) if (realmsOf[k]) return realmsOf[k];
+  return null;
+}
 
-/**
- * The specification's seven horizontal layers, in top-to-bottom order.
- *
- * Motivation is the odd one out: the ontology models it as an Aspect rather
- * than a Layer, because motivation elements sit beside the core layers instead
- * of below them. It is still a layer as far as this platform's users are
- * concerned, so it is mapped here rather than leaked into every consumer.
- */
-const LAYER_BY_SUPERCLASS = {
-  MotivationAspect: "motivation",
-  StrategyLayer: "strategy",
-  BusinessLayer: "business",
-  ApplicationLayer: "application",
-  TechnologyLayer: "technology",
-  PhysicalLayer: "physical",
-  ImplementationAndMigrationLayer: "implementation",
-};
+/* -------------------------------------------------------------------------- *
+ * Kinds
+ * -------------------------------------------------------------------------- */
 
 const LAYER_ORDER = [
   "motivation",
@@ -102,16 +164,9 @@ const LAYER_ORDER = [
 ];
 
 /**
- * Labels use ArchiMate 4's word, "domain", for what 3.2 calls a layer.
- *
- * 4 reorganises the language around domains and the two line up one-for-one
- * for everything 3.2 has, so the newer term costs nothing and is where the
- * standard has gone. The identifiers stay as they are — they come from the
- * pinned 3.2 ontology's class names and renaming them would be churn.
- *
- * Two do not survive into 4: Physical is folded into Technology, and 3.2's
- * Composite pair (Grouping, Location) moves into 4's new Common Domain. Both
- * are labelled honestly here as what 3.2 says they are. See ADR-0008.
+ * Palette groups. The ids are kept from the ArchiMate era because the layer
+ * colours hang off them (CLAUDE.md, house conventions), and a reader used to
+ * Archi still reads the same colour as the same kind of thing.
  */
 const LAYER_LABELS = {
   motivation: "Motivation",
@@ -120,212 +175,206 @@ const LAYER_LABELS = {
   application: "Application",
   technology: "Technology",
   physical: "Physical",
-  implementation: "Implementation & Migration",
-  // Grouping and Location belong to no single layer by design (spec 3.3).
-  composite: "Common",
+  implementation: "Change",
+  composite: "Composite",
 };
 
-const ASPECT_SUPERCLASSES = new Set([
-  "InternalActiveStructure",
-  "ExternalActiveStructure",
-  "InternalBehavior",
-  "ExternalBehavior",
-  "PassiveStructure",
-  "BehaviorAspect",
-  "StructureAspect",
-  "MotivationAspect",
-  "CompositeElement",
-]);
+const ASPECT_BY_CATEGORY = [
+  ["ActiveElement", "ActiveStructure"],
+  ["BehaviourElement", "Behaviour"],
+  ["InformationElement", "PassiveStructure"],
+  ["MotivationElement", "Motivation"],
+  ["StrategyElement", "Strategy"],
+  ["ChangeElement", "Change"],
+  ["CompositeElement", "Composite"],
+];
 
-/**
- * Concrete element types.
- *
- * "Concrete" is decided by intersecting two sources, because neither alone is
- * right. The TTL's `rdfs:subClassOf archimate:Element` closure includes
- * `CompositeElement` and `LayerComposite`, which are organisational classes
- * that upstream simply did not flag `archimate:abstract true`. The matrix's
- * concept list includes `Relationship`, which is not an element at all — it is
- * there because ArchiMate lets you associate *with* a relationship.
- *
- * An element type is therefore one that both reaches `archimate:Element` in the
- * ontology AND appears in Appendix B. That is exactly the set a user can
- * instantiate and connect to something.
- */
-function parseElements(ttl, matrixConcepts) {
-  const classes = {};
-  for (const { name, kind, body } of readBlocks(ttl)) {
-    if (kind === "owl:Class") classes[name] = body;
-  }
-
-  const supersOf = {};
-  const abstract = new Set();
-  for (const [name, body] of Object.entries(classes)) {
-    supersOf[name] = superClasses(body);
-    if (/archimate:abstract\s+true/.test(body)) abstract.add(name);
-  }
-
-  const reaches = (name, target, seen = new Set()) => {
-    if (seen.has(name)) return false;
-    seen.add(name);
-    return (supersOf[name] ?? []).some(
-      (s) => s === target || reaches(s, target, seen)
-    );
-  };
-
-  // Layer and aspect are looked up through the superclass chain rather than
-  // only on the class itself, so a future element that inherits its layer from
-  // a parent still resolves.
-  const ancestors = (name, out = new Set()) => {
-    for (const s of supersOf[name] ?? []) {
-      if (!out.has(s)) {
-        out.add(s);
-        ancestors(s, out);
-      }
-    }
-    return out;
-  };
-
-  const out = {};
-  for (const name of Object.keys(classes)) {
-    if (abstract.has(name)) continue;
-    if (!reaches(name, "Element")) continue;
-    if (!matrixConcepts.has(name)) continue;
-
-    const body = classes[name];
-    const chain = [...superClasses(body), ...ancestors(name)];
-    const layerSuper = chain.find((c) => c in LAYER_BY_SUPERCLASS);
-    const aspectSuper = chain.find((c) => ASPECT_SUPERCLASSES.has(c));
-
-    out[name] = {
-      id: name,
-      label: oneOf(body, "rdfs:label") ?? name,
-      comment: oneOf(body, "rdfs:comment") ?? "",
-      layer: layerSuper ? LAYER_BY_SUPERCLASS[layerSuper] : "composite",
-      aspect: aspectSuper ?? null,
-      iri: NS + name,
-    };
-  }
-  return out;
+const paletteGroup = {};
+for (const m of overlayTtl.matchAll(/^bp:([A-Za-z]+)\s+bp:paletteGroup\s+"([a-z]+)"\s*\.\s*$/gm)) {
+  paletteGroup[m[1]] = m[2];
 }
 
-/**
- * The 11 concrete relationship types. The ontology also declares four abstract
- * grouping properties (structuralRelationship and friends, flagged
- * `archimate:abstract true`) and two housekeeping properties that are not
- * relationships at all.
- */
-const NOT_A_RELATIONSHIP = new Set(["hasConcept", "hasProperty"]);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-function parseRelationships(ttl) {
-  const out = {};
-  for (const { name, kind, body } of readBlocks(ttl)) {
-    if (kind !== "owl:ObjectProperty") continue;
-    if (NOT_A_RELATIONSHIP.has(name)) continue;
-    if (/archimate:abstract\s+true/.test(body)) continue;
-
-    out[name] = {
-      id: name,
-      label: oneOf(body, "rdfs:label") ?? name,
-      comment: oneOf(body, "rdfs:comment") ?? "",
-      iri: NS + name,
-    };
+const kinds = {};
+for (const cls of concrete) {
+  const label = enLiteral(core, BP + cls, `${RDFS}label`) ?? cls;
+  const comment = enLiteral(core, BP + cls, `${RDFS}comment`) ?? "";
+  const up = closure(cls);
+  const aspect = ASPECT_BY_CATEGORY.find(([c]) => up.has(c))?.[1] ?? null;
+  const realms = realmsFor(cls);
+  // gUFO says whether instances happen (events, processes, work) or exist
+  // (objects, dispositions, situations). A sequence diagram draws the former.
+  const occurrent = [...up].some((c) =>
+    all(core, BP + c, `${RDFS}subClassOf`).some((o) => o.value === `${GUFO}Event`)
+  );
+  if (realms) {
+    for (const realm of realms) {
+      const id = `${cap(realm)}${cls}`;
+      kinds[id] = {
+        id,
+        label: `${cap(realm)} ${label.toLowerCase()}`,
+        comment,
+        layer: realm,
+        aspect,
+        occurrent,
+        cls,
+        realm,
+        iri: BP + cls,
+      };
+    }
+  } else {
+    const layer = paletteGroup[cls];
+    if (!layer) throw new Error(`bp:${cls} has no realm and no bp:paletteGroup in the overlay`);
+    kinds[cls] = { id: cls, label, comment, layer, aspect, occurrent, cls, realm: null, iri: BP + cls };
   }
-  return out;
+}
+for (const c of Object.keys(paletteGroup)) {
+  if (!concrete.includes(c)) throw new Error(`the overlay gives a palette group to bp:${c}, which is not an element class`);
 }
 
 /* -------------------------------------------------------------------------- *
- * Relationship matrix
+ * Relationships
  * -------------------------------------------------------------------------- */
 
-/**
- * From the legend at the top of relationships.xml. UPPERCASE marks a direct
- * relationship, lowercase a derived one — the distinction matters because a
- * derived relationship is valid to assert but is implied by a chain of others,
- * so an editor may want to offer it differently.
- */
+/** The letters the compact matrix encoding uses, one per relationship. */
 const LETTER_TO_RELATIONSHIP = {
-  a: "access",
-  c: "composition",
-  f: "flow",
-  g: "aggregation",
-  i: "assignment",
-  n: "influence",
-  o: "association",
-  r: "realization",
-  s: "specialization",
-  t: "triggering",
-  v: "serving",
+  a: "accesses",
+  c: "composedOf",
+  f: "flowsTo",
+  g: "aggregates",
+  i: "performs",
+  n: "influences",
+  o: "relatesTo",
+  r: "realizes",
+  s: "specializes",
+  t: "triggers",
+  v: "serves",
 };
 
-function parseMatrix(xml) {
-  const matrix = {};
-  const sourceRe = /<source concept="([A-Za-z]+)">([\s\S]*?)<\/source>/g;
-  const targetRe = /<target concept="([A-Za-z]+)" relations="([A-Za-z]*)"\s*\/>/g;
-  let s;
-  while ((s = sourceRe.exec(xml)) !== null) {
-    const [, source, body] = s;
-    const targets = {};
-    let t;
-    targetRe.lastIndex = 0;
-    while ((t = targetRe.exec(body)) !== null) {
-      if (t[2]) targets[t[1]] = t[2];
-    }
-    matrix[source] = targets;
+// The relationship properties are the ones a relationship description may
+// name, which RelationshipShape lists.
+const relShape = BP + "RelationshipShape";
+const relTypeProp = all(shapes, relShape, `${SH}property`).find(
+  (p) => one(shapes, p, `${SH}path`)?.value === `${BP}relationshipType`
+);
+const relationshipIds = list(shapes, one(shapes, relTypeProp, `${SH}in`)).map((t) => local(t.value));
+
+const relationships = {};
+for (const id of relationshipIds) {
+  relationships[id] = {
+    id,
+    label: enLiteral(core, BP + id, `${RDFS}label`) ?? id,
+    comment: enLiteral(core, BP + id, `${RDFS}comment`) ?? "",
+    iri: BP + id,
+  };
+}
+const letterOf = Object.fromEntries(Object.entries(LETTER_TO_RELATIONSHIP).map(([l, r]) => [r, l]));
+for (const id of relationshipIds) {
+  if (!letterOf[id]) throw new Error(`relationship bp:${id} has no matrix letter`);
+}
+
+/* -------------------------------------------------------------------------- *
+ * Shape evaluation
+ * -------------------------------------------------------------------------- */
+
+/** Does a node of kind `k` conform to node shape `node` (sh:class / sh:or / sh:node only)? */
+function conforms(k, node) {
+  const up = closure(kinds[k].cls);
+  const c = one(shapes, node, `${SH}class`);
+  if (c && !up.has(local(c.value))) return false;
+  const n = one(shapes, node, `${SH}node`);
+  if (n && !conforms(k, n)) return false;
+  const or = one(shapes, node, `${SH}or`);
+  if (or && !list(shapes, or).some((alt) => conforms(k, alt))) return false;
+  return true;
+}
+
+/** Object constraint of a property shape on `rel`, or null when it has none. */
+function objectConstraint(node, rel) {
+  const p = all(shapes, node, `${SH}property`).find(
+    (q) => one(shapes, q, `${SH}path`)?.value === BP + rel
+  );
+  return p ?? null;
+}
+
+/**
+ * May `source --rel--> target`? Mirrors the SHACL semantics for a subject with
+ * exactly one object of the target kind.
+ */
+function allowed(source, rel, target) {
+  if (rel === "relatesTo") return true;
+  const shape = shapes.getSubjects(`${SH}targetSubjectsOf`, BP + rel, null)[0];
+  if (!shape) throw new Error(`no shape targets subjects of bp:${rel}`);
+
+  if (rel === "specializes") {
+    // The one SPARQL constraint: same class, or one a sub-class of the other.
+    // Groupings are exempt.
+    const s = kinds[source].cls;
+    const t = kinds[target].cls;
+    if (closure(s).has("Grouping") || closure(t).has("Grouping")) return true;
+    const own = (c) => new Set([...closure(c)]);
+    const sUp = own(s);
+    const tUp = own(t);
+    return [...tUp].every((x) => sUp.has(x)) || [...sUp].every((x) => tUp.has(x));
   }
-  return matrix;
+
+  // A property shape directly on the node shape applies to every subject.
+  const direct = objectConstraint(shape, rel);
+  if (direct && !conforms(target, direct)) return false;
+
+  const or = one(shapes, shape, `${SH}or`);
+  if (!or) return true;
+  return list(shapes, or).some((alt) => {
+    const c = one(shapes, alt, `${SH}class`);
+    if (c && !closure(kinds[source].cls).has(local(c.value))) return false;
+    const objects = objectConstraint(alt, rel);
+    return objects ? conforms(target, objects) : true;
+  });
+}
+
+const kindIds = Object.keys(kinds).sort();
+const matrix = {};
+for (const s of kindIds) {
+  for (const t of kindIds) {
+    const letters = relationshipIds
+      .filter((r) => allowed(s, r, t))
+      .map((r) => letterOf[r].toUpperCase())
+      .sort()
+      .join("");
+    if (letters) (matrix[s] ??= {})[t] = letters;
+  }
 }
 
 /* -------------------------------------------------------------------------- *
  * Overlay
- *
- * Platform conventions annotated onto the ArchiMate classes, kept in a
- * separate file so ontology/upstream/ stays byte-identical to what upstream
- * publishes. Same pattern as digitalhome-cloud-core's dhc-app-metadata.ttl
- * over Brick. See ADR-0007.
  * -------------------------------------------------------------------------- */
 
-/** `bp:name ( "a" "b" )` — SHACL's list form, as it appears in the overlay. */
-/**
- * Reads a parenthesised list of quoted strings, e.g. `sh:in ( "a" "b" )` or
- * `bp:appliesTo ( "WorkPackage" )`. Named for its first caller; the shape is
- * plain Turtle collection syntax and is not specific to SHACL.
- */
 function quotedList(body, predicate) {
   const m = body.match(new RegExp(`${predicate}\\s*\\(([^)]*)\\)`));
   if (!m) return undefined;
   return [...m[1].matchAll(/"([^"]*)"/g)].map((x) => x[1]);
 }
+const oneOf = (body, pred) => {
+  const m = body.match(new RegExp(`${pred}\\s+"((?:[^"\\\\]|\\\\.)*)"`));
+  return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n") : undefined;
+};
 
 function parseOverlay(ttl) {
-  const languageVersion = ttl.match(/bp:languageVersion\s+"([^"]*)"/)?.[1];
-  if (!languageVersion) {
-    throw new Error("the overlay does not declare bp:languageVersion");
-  }
-  const annotations = {}; // archimate local name -> { flag: true, labels: {} }
-  const conventions = {}; // bp: term -> { propertyKey, values, default }
-
-  // Subject blocks: `prefix:Name ... .` terminated by " ." at a line end, the
-  // same shape the upstream file uses.
-  const blocks = [
-    ...ttl.matchAll(
-      /^(archimate|bp):([A-Za-z]+)\s+([\s\S]*?)\s\.\s*$/gm
-    ),
-  ];
-
-  for (const [, prefix, name, body] of blocks) {
-    if (prefix === "archimate") {
+  const annotations = {}; // bp-core class -> { radarEligible?, schedulable?, labels }
+  const conventions = {};
+  const blocks = [...ttl.matchAll(/^bp:([A-Za-z]+)\s+([\s\S]*?)\s\.\s*$/gm)];
+  for (const [, name, body] of blocks) {
+    if (/^[A-Z]/.test(name)) {
       const entry = (annotations[name] ??= { labels: {} });
       for (const flag of ["radarEligible", "schedulable"]) {
         if (new RegExp(`bp:${flag}\\s+true`).test(body)) entry[flag] = true;
       }
       for (const m of body.matchAll(/rdfs:label\s+"([^"]*)"@([a-z]{2})/g)) {
-        entry.labels[m[2]] = m[1];
+        if (m[2] !== "en") entry.labels[m[2]] = m[1];
       }
       continue;
     }
-
-    // bp: terms. Only those declaring a propertyKey are conventions the
-    // application reads off an element; the rest are plumbing.
     const key = body.match(/bp:propertyKey\s+"([^"]*)"/)?.[1];
     if (!key) continue;
     conventions[name] = {
@@ -338,9 +387,27 @@ function parseOverlay(ttl) {
       comment: oneOf(body, "rdfs:comment"),
     };
   }
-
-  return { annotations, conventions, languageVersion };
+  return { annotations, conventions };
 }
+
+const { annotations, conventions } = parseOverlay(overlayTtl);
+for (const name of Object.keys(annotations)) {
+  if (!concrete.includes(name)) {
+    throw new Error(`the overlay annotates bp:${name}, which is not a bp-core element class`);
+  }
+}
+for (const c of Object.values(conventions)) {
+  for (const k of c.appliesTo ?? []) {
+    if (!kinds[k]) throw new Error(`bp:${c.term} applies to "${k}", which is not an element kind`);
+  }
+}
+if (Object.keys(conventions).length === 0) {
+  throw new Error("the overlay declared no conventions; check the parser");
+}
+
+/** Kinds whose class carries an overlay flag. */
+const flagged = (flag) =>
+  kindIds.filter((k) => annotations[kinds[k].cls]?.[flag]);
 
 /* -------------------------------------------------------------------------- *
  * Emit
@@ -348,16 +415,15 @@ function parseOverlay(ttl) {
 
 const banner = `// GENERATED FILE — DO NOT EDIT.
 //
-// Produced by scripts/gen-metamodel.mjs from the ontology pinned at
-// ${PINNED}. To change anything here, change the ontology pin or the
-// generator and run \`npm run gen:metamodel\`.
+// Produced by scripts/gen-metamodel.mjs from ontology/core/ (bp-core
+// ${CORE_VERSION}). To change anything here, change the ontology, its shapes or
+// the overlay, and run \`npm run gen:metamodel\`.
 `;
-
 const lit = (v) => JSON.stringify(v);
 
-function emitElements(elements) {
-  const entries = Object.values(elements)
-    .sort((a, b) => a.id.localeCompare(b.id))
+function emitElements() {
+  const entries = kindIds
+    .map((k) => kinds[k])
     .map(
       (e) =>
         `  ${e.id}: {\n` +
@@ -366,6 +432,9 @@ function emitElements(elements) {
         `    comment: ${lit(e.comment)},\n` +
         `    layer: ${lit(e.layer)},\n` +
         `    aspect: ${lit(e.aspect)},\n` +
+        `    occurrent: ${lit(e.occurrent)},\n` +
+        `    cls: ${lit(e.cls)},\n` +
+        `    realm: ${lit(e.realm)},\n` +
         `    iri: ${lit(e.iri)},\n` +
         `  },`
     )
@@ -374,24 +443,30 @@ function emitElements(elements) {
   return `${banner}
 export const LAYER_ORDER = ${lit(LAYER_ORDER)} as const;
 
+/** A palette group: a realm, or the group the overlay gives a class. */
 export type LayerId = (typeof LAYER_ORDER)[number];
 
-export const LAYER_LABELS: Record<LayerId, string> = ${JSON.stringify(
-    LAYER_LABELS,
-    null,
-    2
-  )};
+export const LAYER_LABELS: Record<LayerId, string> = ${JSON.stringify(LAYER_LABELS, null, 2)};
+
+export type Realm = "business" | "application" | "technology" | "physical";
 
 export interface ElementType {
-  /** PascalCase local name, e.g. "ApplicationComponent". */
+  /** The element kind, e.g. "Container" or "BusinessProcess". */
   readonly id: string;
-  /** Human label from the specification, e.g. "Application Component". */
   readonly label: string;
-  /** The specification's definition of the element. */
+  /** bp-core's definition of the class. */
   readonly comment: string;
+  /** Palette group, which also decides the colour. */
   readonly layer: LayerId;
-  /** Structural role within the layer, e.g. "InternalBehavior". */
+  /** "ActiveStructure", "Behaviour", "PassiveStructure", "Motivation", ... */
   readonly aspect: string | null;
+  /** True when the class is a gUFO event: something that happens. */
+  readonly occurrent: boolean;
+  /** The bp-core class, e.g. "Process". */
+  readonly cls: string;
+  /** The realm, for the classes that need one. */
+  readonly realm: Realm | null;
+  /** IRI of the bp-core class. */
   readonly iri: string;
 }
 
@@ -403,9 +478,11 @@ export type ElementTypeId = keyof typeof ELEMENTS;
 `;
 }
 
-function emitRelationships(relationships, letters) {
-  const entries = Object.values(relationships)
-    .sort((a, b) => a.id.localeCompare(b.id))
+function emitRelationships() {
+  const entries = relationshipIds
+    .slice()
+    .sort()
+    .map((id) => relationships[id])
     .map(
       (r) =>
         `  ${r.id}: {\n` +
@@ -419,7 +496,7 @@ function emitRelationships(relationships, letters) {
 
   return `${banner}
 export interface RelationshipType {
-  /** lowerCamelCase local name, e.g. "realization". */
+  /** The bp-core property's local name, e.g. "realizes". */
   readonly id: string;
   readonly label: string;
   readonly comment: string;
@@ -432,26 +509,22 @@ ${entries}
 
 export type RelationshipTypeId = keyof typeof RELATIONSHIPS;
 
-/**
- * The single-letter codes used by the matrix. Uppercase means the relationship
- * is direct; lowercase means it is derived.
- */
+/** The single-letter codes the matrix uses. */
 export const LETTER_TO_RELATIONSHIP: Record<string, RelationshipTypeId> = ${JSON.stringify(
-    letters,
+    LETTER_TO_RELATIONSHIP,
     null,
     2
   )};
 `;
 }
 
-function emitMatrix(matrix) {
+function emitMatrix() {
   const rows = Object.keys(matrix)
     .sort()
     .map((src) => {
-      const targets = matrix[src];
-      const cells = Object.keys(targets)
+      const cells = Object.keys(matrix[src])
         .sort()
-        .map((tgt) => `    ${tgt}: ${lit(targets[tgt])},`)
+        .map((tgt) => `    ${tgt}: ${lit(matrix[src][tgt])},`)
         .join("\n");
       return `  ${src}: {\n${cells}\n  },`;
     })
@@ -459,14 +532,10 @@ function emitMatrix(matrix) {
 
   return `${banner}
 /**
- * Appendix B of the ArchiMate 3.2 specification: MATRIX[source][target] is the
- * set of permitted relationships, encoded as letters. Uppercase = direct,
- * lowercase = derived. An absent target pair means no relationship is
- * permitted in that direction.
- *
- * Kept in the compact upstream encoding rather than expanded into arrays: the
- * expanded form is roughly ten times the size for the same information, and
- * every consumer goes through the helpers in ../index.ts anyway.
+ * MATRIX[source][target] is the set of relationships the bp-core shapes
+ * permit from one element kind to another, one letter each (see
+ * LETTER_TO_RELATIONSHIP). Computed from ontology/core/bp-core-shapes.ttl.
+ * bp-core has no derived relationships, so every letter is uppercase.
  */
 export const MATRIX: Record<string, Record<string, string>> = {
 ${rows}
@@ -474,7 +543,7 @@ ${rows}
 `;
 }
 
-function emitOverlay(conventions, annotations, languageVersion) {
+function emitOverlay() {
   const conventionEntries = Object.values(conventions)
     .sort((a, b) => a.term.localeCompare(b.term))
     .map(
@@ -491,55 +560,38 @@ function emitOverlay(conventions, annotations, languageVersion) {
     )
     .join("\n");
 
-  const flagged = (flag) =>
-    Object.entries(annotations)
-      .filter(([, a]) => a[flag])
-      .map(([name]) => name)
-      .sort();
-
-  const labels = Object.entries(annotations)
-    .filter(([, a]) => Object.keys(a.labels).length > 0)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, a]) => `  ${name}: ${JSON.stringify(a.labels)},`)
+  const labels = kindIds
+    .filter((k) => Object.keys(annotations[kinds[k].cls]?.labels ?? {}).length > 0)
+    .map((k) => `  ${k}: ${JSON.stringify(annotations[kinds[k].cls].labels)},`)
     .join("\n");
 
   return `${banner}
 /**
  * Platform conventions, declared in ontology/overlay/ and emitted here.
  *
- * These are NOT part of the ArchiMate language — they are what this platform
- * layers on top of it. Keeping them in the ontology rather than in TypeScript
- * means one place declares them and one place changes them, and it is what
- * makes more than one language version possible at once. See ADR-0007.
+ * These are NOT part of bp-core: they are what this platform layers on top of
+ * it. Keeping them in the ontology rather than in TypeScript means one place
+ * declares them and one place changes them. See ADR-0007.
  */
 export interface Convention {
   /** Term local name in the bp: namespace. */
   readonly term: string;
-  /** Key used when stored as an ArchiMate Property on an element. */
+  /** Key used when stored as a bp:Property on an element. */
   readonly propertyKey: string;
   readonly label: string;
   readonly comment: string;
   /** Permitted values from sh:in, or null when the value is free text. */
   readonly values: readonly string[] | null;
   readonly defaultValue: string | null;
-  /**
-   * Element types this convention is meaningful on, or null for all of them.
-   *
-   * An editor that offers an end date on a Gap is offering nonsense, and the
-   * answer to which types take which property belongs beside the term in the
-   * ontology rather than in a list inside a form component — so the editor,
-   * the Blockly palette and the MCP server all learn it from one place.
-   */
+  /** Element kinds this convention is meaningful on, or null for all of them. */
   readonly appliesTo: readonly string[] | null;
 }
 
 /**
- * The ArchiMate specification version the pinned ontology expresses.
- *
- * Every model written by this platform is stamped with it, so an export can
- * name what it conforms to rather than leaving a reader to guess. See ADR-0007.
+ * The language version every model written today is stamped with, so a
+ * reader can tell a bp-core model from an ArchiMate one.
  */
-export const LANGUAGE_VERSION = ${lit(languageVersion)};
+export const LANGUAGE_VERSION = ${lit(LANGUAGE_VERSION)};
 
 export const CONVENTIONS = {
 ${conventionEntries}
@@ -547,13 +599,13 @@ ${conventionEntries}
 
 export type ConventionId = keyof typeof CONVENTIONS;
 
-/** Element types that name something a team can adopt or hold. */
+/** Element kinds that name something a team can adopt or hold. */
 export const RADAR_ELIGIBLE_TYPES = ${lit(flagged("radarEligible"))} as const;
 
-/** Element types the Layer 7 Gantt places on a timeline. */
+/** Element kinds the roadmap Gantt places on a timeline. */
 export const SCHEDULABLE_TYPES = ${lit(flagged("schedulable"))} as const;
 
-/** Translated element labels, by element type then language tag. */
+/** Translated element labels, by element kind then language tag. */
 export const ELEMENT_LABELS_I18N: Record<string, Record<string, string>> = {
 ${labels}
 };
@@ -562,92 +614,25 @@ ${labels}
 
 /* -------------------------------------------------------------------------- */
 
-const ttl = readFileSync(IN_TTL, "utf8");
-const overlayTtl = readFileSync(IN_OVERLAY, "utf8");
-const xml = readFileSync(IN_XML, "utf8");
-
-const matrix = parseMatrix(xml);
-
-/**
- * Appears as a matrix concept but is not an element: ArchiMate permits an
- * association whose endpoint is a relationship. Kept in MATRIX so that stays
- * expressible, and kept out of ELEMENTS so nothing offers it in a palette.
- *
- * Junction, the other non-element concept, does not appear in Appendix B at
- * all and so needs no exclusion here.
- */
-const MATRIX_ONLY_CONCEPTS = new Set(["Relationship"]);
-
-const matrixConcepts = new Set(Object.keys(matrix));
-for (const targets of Object.values(matrix)) {
-  for (const t of Object.keys(targets)) matrixConcepts.add(t);
-}
-
-const elements = parseElements(ttl, matrixConcepts);
-const relationships = parseRelationships(ttl);
-
-// Fail loudly rather than emitting a plausible-looking but wrong metamodel.
-// These counts come from the specification, not from a previous run.
-const elementCount = Object.keys(elements).length;
-const relationshipCount = Object.keys(relationships).length;
-if (relationshipCount !== 11) {
-  throw new Error(`expected 11 relationship types, parsed ${relationshipCount}`);
-}
-if (elementCount !== 60) {
-  throw new Error(
-    `expected 60 element types (61 Appendix B concepts less Relationship), parsed ${elementCount}`
-  );
-}
-for (const concept of matrixConcepts) {
-  if (!elements[concept] && !MATRIX_ONLY_CONCEPTS.has(concept)) {
-    throw new Error(`matrix names ${concept}, which is not a known element type`);
-  }
-}
-for (const src of Object.keys(matrix)) {
-  for (const tgt of Object.keys(matrix[src])) {
-    for (const letter of matrix[src][tgt]) {
-      if (!LETTER_TO_RELATIONSHIP[letter.toLowerCase()]) {
-        throw new Error(`matrix uses unknown relationship letter "${letter}"`);
-      }
-    }
-  }
-}
+// Fail loudly rather than emit a plausible but wrong metamodel.
+if (concrete.length !== 50) throw new Error(`expected 50 bp-core element classes, found ${concrete.length}`);
+if (relationshipIds.length !== 11) throw new Error(`expected 11 relationships, found ${relationshipIds.length}`);
 
 mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(`${OUT_DIR}/elements.ts`, emitElements(elements));
-writeFileSync(
-  `${OUT_DIR}/relationships.ts`,
-  emitRelationships(relationships, LETTER_TO_RELATIONSHIP)
-);
-writeFileSync(`${OUT_DIR}/matrix.ts`, emitMatrix(matrix));
-
-const { annotations, conventions, languageVersion } = parseOverlay(overlayTtl);
-for (const name of Object.keys(annotations)) {
-  if (!elements[name]) {
-    throw new Error(
-      `the overlay annotates ${name}, which is not an ArchiMate element type`
-    );
-  }
-}
-if (Object.keys(conventions).length === 0) {
-  throw new Error("the overlay declared no conventions; check the parser");
-}
-writeFileSync(
-  `${OUT_DIR}/overlay.ts`,
-  emitOverlay(conventions, annotations, languageVersion)
-);
+writeFileSync(`${OUT_DIR}/elements.ts`, emitElements());
+writeFileSync(`${OUT_DIR}/relationships.ts`, emitRelationships());
+writeFileSync(`${OUT_DIR}/matrix.ts`, emitMatrix());
+writeFileSync(`${OUT_DIR}/overlay.ts`, emitOverlay());
 
 const byLayer = {};
-for (const e of Object.values(elements)) byLayer[e.layer] = (byLayer[e.layer] ?? 0) + 1;
-
-console.log(`ontology pinned at ${PINNED}`);
-console.log(`  ${elementCount} element types`);
+for (const k of Object.values(kinds)) byLayer[k.layer] = (byLayer[k.layer] ?? 0) + 1;
+console.log(`bp-core ${CORE_VERSION} (${LANGUAGE_VERSION})`);
+console.log(`  ${concrete.length} element classes, ${kindIds.length} element kinds`);
 for (const layer of LAYER_ORDER) {
   if (byLayer[layer]) console.log(`    ${layer.padEnd(15)} ${byLayer[layer]}`);
 }
-console.log(`  ${relationshipCount} relationship types`);
-console.log(`  ${Object.keys(matrix).length} matrix source rows`);
+console.log(`  ${relationshipIds.length} relationship types`);
+console.log(`  ${Object.values(matrix).reduce((n, r) => n + Object.keys(r).length, 0)} permitted kind pairs`);
 console.log(`overlay`);
 console.log(`  ${Object.keys(conventions).length} conventions`);
-console.log(`  ${Object.keys(annotations).length} annotated element types`);
-console.log(`  ArchiMate ${languageVersion}`);
+console.log(`  ${Object.keys(annotations).length} annotated classes`);

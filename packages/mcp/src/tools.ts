@@ -35,13 +35,13 @@ import * as sap from "./sapDiagrams.js";
  *
  * They fall into two groups, and the first is the more interesting one.
  *
- * The **metamodel** tools expose the ArchiMate specification itself: which
+ * The **metamodel** tools expose the modelling language itself (bp-core): which
  * element types exist, what each means, and — the useful part — exactly which
  * relationships are permitted between any two of them. An agent that can ask
  * "what may a Work Package connect to?" writes valid models. An agent that
- * cannot guesses, and ArchiMate is not guessable: the plausible-looking
- * Plateau --composition--> Deliverable is forbidden, while the less obvious
- * Deliverable --realization--> Plateau is correct. These tools need no
+ * cannot guesses, and the language is not guessable: the plausible-looking
+ * TargetState --triggers--> Deliverable is forbidden, while the less obvious
+ * Deliverable --realizes--> TargetState is correct. These tools need no
  * backend and no credentials.
  *
  * The **model** tools read and write a project's ABox through the same
@@ -68,9 +68,9 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
  * -------------------------------------------------------------------------- */
 
 const listElementTypes: Tool = {
-  name: "archimate_list_element_types",
+  name: "metamodel_list_element_types",
   description:
-    "List ArchiMate element types, optionally filtered to one domain " +
+    "List bp-core element kinds, optionally filtered to one domain " +
     "(motivation, strategy, business, application, technology, physical, " +
     "implementation, composite). Use this before creating an element so the " +
     "type is one the language actually defines.",
@@ -99,7 +99,7 @@ const listElementTypes: Tool = {
 };
 
 const describeElementType: Tool = {
-  name: "archimate_describe_element_type",
+  name: "metamodel_describe_element_type",
   description:
     "The specification's definition of one element type, its domain, and a " +
     "summary of what it may connect to.",
@@ -107,7 +107,7 @@ const describeElementType: Tool = {
   run: async ({ type }) => {
     const id = String(type);
     if (!isElementType(id)) {
-      return `"${id}" is not an ArchiMate ${LANGUAGE_VERSION} element type. Use archimate_list_element_types.`;
+      return `"${id}" is not a ${LANGUAGE_VERSION} element type. Use metamodel_list_element_types.`;
     }
     const e = ELEMENTS[id];
     const outgoing: Record<string, string[]> = {};
@@ -121,7 +121,7 @@ const describeElementType: Tool = {
       definition: e.comment,
       domain: e.layer,
       aspect: e.aspect,
-      archimateVersion: LANGUAGE_VERSION,
+      languageVersion: LANGUAGE_VERSION,
       // The complete target list per relationship, not a sample. A truncated
       // list cannot answer the only question this tool is for — "may I connect
       // this to that?" — and an agent shown eight alphabetical examples out of
@@ -134,9 +134,9 @@ const describeElementType: Tool = {
 };
 
 const checkRelationship: Tool = {
-  name: "archimate_check_relationship",
+  name: "metamodel_check_relationship",
   description:
-    "Is source --relationship--> target permitted by ArchiMate? Direction " +
+    "Is source --relationship--> target permitted by bp-core? Direction " +
     "matters. Returns whether it is allowed, whether it is derived, and if " +
     "not allowed, what is permitted between those two types instead.",
   schema: {
@@ -167,7 +167,7 @@ const checkRelationship: Tool = {
 };
 
 const allowedTargetsTool: Tool = {
-  name: "archimate_allowed_targets",
+  name: "metamodel_allowed_targets",
   description:
     "Every element type that may be the target of a given relationship from " +
     "a given source type.",
@@ -182,15 +182,15 @@ const allowedTargetsTool: Tool = {
 };
 
 const describeConventions: Tool = {
-  name: "archimate_describe_conventions",
+  name: "metamodel_describe_conventions",
   description:
-    "Platform conventions layered on ArchiMate: the ArchiMate Property keys " +
+    "Platform conventions layered on bp-core: the property keys " +
     "used for scheduling and for the Technology Radar, and their permitted " +
     "values. These are not part of the language.",
   schema: {},
   run: async () =>
     json({
-      archimateVersion: LANGUAGE_VERSION,
+      languageVersion: LANGUAGE_VERSION,
       conventions: Object.values(CONVENTIONS).map((c) => ({
         propertyKey: c.propertyKey,
         label: c.label,
@@ -225,14 +225,14 @@ const listProjects: Tool = {
 const getModel: Tool = {
   name: "get_model",
   description:
-    "A project's whole ArchiMate model: every element and relationship, with " +
+    "A project's whole model: every element and relationship, with " +
     "validation findings.",
   schema: { project: z.string() },
   run: async ({ project }) => {
     const { model } = await backend.loadModel(String(project));
     return json({
       project: model.projectSlug,
-      archimateVersion: model.languageVersion ?? LANGUAGE_VERSION,
+      languageVersion: model.languageVersion ?? LANGUAGE_VERSION,
       elements: model.elements,
       relationships: model.relationships,
       findings: validateModel(model),
@@ -315,9 +315,9 @@ const queryElements: Tool = {
 const addElement: Tool = {
   name: "add_element",
   description:
-    "Add an element to a project. The type must be an ArchiMate element type " +
-    "— check with archimate_list_element_types first. Properties carry " +
-    "scheduling and radar data; see archimate_describe_conventions.",
+    "Add an element to a project. The type must be a bp-core element kind " +
+    "— check with metamodel_list_element_types first. Properties carry " +
+    "scheduling and radar data; see metamodel_describe_conventions.",
   schema: {
     project: z.string(),
     type: z.string(),
@@ -328,7 +328,7 @@ const addElement: Tool = {
   run: async ({ project, type, name, documentation, properties }) => {
     const t = String(type);
     if (!isElementType(t)) {
-      return `"${t}" is not an ArchiMate ${LANGUAGE_VERSION} element type. Use archimate_list_element_types.`;
+      return `"${t}" is not a ${LANGUAGE_VERSION} element type. Use metamodel_list_element_types.`;
     }
     let created = "";
     await backend.mutate(String(project), (model) => {
@@ -355,7 +355,7 @@ const addElement: Tool = {
 const addRelationship: Tool = {
   name: "add_relationship",
   description:
-    "Connect two elements. Refuses relationships ArchiMate does not permit " +
+    "Connect two elements. Refuses relationships bp-core does not permit " +
     "between those element types, and says what is permitted instead.",
   schema: {
     project: z.string(),
@@ -383,7 +383,7 @@ const addRelationship: Tool = {
           const instead = allowedRelationships(from.type, to.type);
           const reverse = allowedRelationships(to.type, from.type);
           throw new RefusedError(
-            `ArchiMate ${LANGUAGE_VERSION} does not permit ` +
+            `${LANGUAGE_VERSION} does not permit ` +
               `${ELEMENTS[from.type].label} --${rel}--> ${ELEMENTS[to.type].label}. ` +
               (instead.length
                 ? `Permitted in that direction: ${instead.join(", ")}. `
@@ -429,7 +429,7 @@ const addRelationship: Tool = {
 const setProperties: Tool = {
   name: "set_element_properties",
   description:
-    "Set ArchiMate Properties on an element — scheduling dates, status, radar " +
+    "Set properties on an element — scheduling dates, status, radar " +
     "ring. An empty value removes the property.",
   schema: {
     project: z.string(),
@@ -504,7 +504,7 @@ const removeElement: Tool = {
 const validate: Tool = {
   name: "validate_model",
   description:
-    "Check a project's model against ArchiMate and against the platform's " +
+    "Check a project's model against bp-core and against the platform's " +
     "radar convention.",
   schema: { project: z.string() },
   run: async ({ project }) => {
@@ -512,7 +512,7 @@ const validate: Tool = {
     const findings = validateModel(model);
     return json({
       valid: !hasErrors(findings),
-      archimate: findings,
+      findings,
       radar: validateRadar(model),
     });
   },
@@ -544,7 +544,7 @@ const getRadar: Tool = {
 const exportOef: Tool = {
   name: "export_open_exchange",
   description:
-    "The model as ArchiMate Open Exchange XML, which opens in Archi and any " +
+    "The model as ArchiMate Open Exchange XML (through the ArchiMate adapter), which opens in Archi and any " +
     "other conforming tool.",
   schema: { project: z.string() },
   run: async ({ project }) => {
@@ -628,7 +628,7 @@ const sapDiagramScaffold: Tool = {
 const sapDiagramFromModel: Tool = {
   name: "sap_diagram_from_model",
   description:
-    "Scaffolds an SAP diagram from a product's ArchiMate model rather than " +
+    "Scaffolds an SAP diagram from a product's model rather than " +
     "from a typed description: the components, technology services and their " +
     "relationships are read from the model and used to choose the template. " +
     NOT_FINISHED,
@@ -770,7 +770,7 @@ const putDocumentTool: Tool = {
   description:
     "Saves an annotated copy of a document. Annotations are HTML comments — " +
     "<!-- am element type=Stakeholder id=cfo --> above a heading, and " +
-    "<!-- am rel type=influence from=cfo to=x -->. This does NOT change the " +
+    "<!-- am rel type=influences from=cfo to=x -->. This does NOT change the " +
     "model: a person reviews the annotations and imports them. The original " +
     "is never overwritten. Needs a write-scoped key.",
   schema: {

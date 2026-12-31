@@ -24,13 +24,13 @@ const model = {
 
     {
       id: "typescript",
-      type: "ApplicationComponent",
+      type: "Container",
       name: "TypeScript",
       properties: { radarRing: "adopt" },
     },
     {
       id: "gatsby",
-      type: "ApplicationComponent",
+      type: "Container",
       name: "Gatsby 5",
       properties: { radarRing: "trial", radarMoved: "in" },
     },
@@ -43,7 +43,7 @@ const model = {
     },
     {
       id: "archi",
-      type: "ApplicationComponent",
+      type: "Container",
       name: "Archi",
       properties: { radarRing: "assess" },
     },
@@ -55,19 +55,19 @@ const model = {
     },
     {
       id: "rdfstar",
-      type: "ApplicationComponent",
+      type: "Container",
       name: "RDF-Star in JavaScript",
       documentation: "N3.js discards it silently. See ADR-0005.",
       properties: { radarRing: "hold", radarMoved: "out" },
     },
   ],
   relationships: [
-    { id: "a1", type: "aggregation", source: "q-lang", target: "typescript", properties: {} },
-    { id: "a2", type: "aggregation", source: "q-lang", target: "gatsby", properties: {} },
-    { id: "a3", type: "aggregation", source: "q-plat", target: "amplify", properties: {} },
-    { id: "a4", type: "aggregation", source: "q-tools", target: "archi", properties: {} },
-    { id: "a5", type: "aggregation", source: "q-tech", target: "dac", properties: {} },
-    { id: "a6", type: "aggregation", source: "q-tools", target: "rdfstar", properties: {} },
+    { id: "a1", type: "aggregates", source: "q-lang", target: "typescript", properties: {} },
+    { id: "a2", type: "aggregates", source: "q-lang", target: "gatsby", properties: {} },
+    { id: "a3", type: "aggregates", source: "q-plat", target: "amplify", properties: {} },
+    { id: "a4", type: "aggregates", source: "q-tools", target: "archi", properties: {} },
+    { id: "a5", type: "aggregates", source: "q-tech", target: "dac", properties: {} },
+    { id: "a6", type: "aggregates", source: "q-tools", target: "rdfstar", properties: {} },
   ],
 };
 
@@ -152,7 +152,7 @@ test("a ring with no quadrant is reported, not silently dropped", () => {
     ...model,
     elements: [
       ...model.elements,
-      { id: "lonely", type: "ApplicationComponent", name: "Lonely", properties: { radarRing: "trial" } },
+      { id: "lonely", type: "Container", name: "Lonely", properties: { radarRing: "trial" } },
     ],
   };
   const findings = validateRadar(orphan);
@@ -176,11 +176,11 @@ test("a ring on something nobody adopts is a warning", () => {
     ...model,
     elements: [
       ...model.elements,
-      { id: "p", type: "Plateau", name: "Target state", properties: { radarRing: "adopt" } },
+      { id: "p", type: "TargetState", name: "Target state", properties: { radarRing: "adopt" } },
     ],
     relationships: [
       ...model.relationships,
-      { id: "a7", type: "aggregation", source: "q-tools", target: "p", properties: {} },
+      { id: "a7", type: "aggregates", source: "q-tools", target: "p", properties: {} },
     ],
   };
   const findings = validateRadar(odd);
@@ -218,9 +218,14 @@ test("the radar convention comes from the ontology, not from TypeScript", async 
     .map((s) => s.replaceAll('"', ""));
   assert.deepEqual([...RADAR_RINGS], declared);
 
-  // Likewise the eligible types.
-  const eligible = [...overlay.matchAll(/archimate:(\w+)\s+bp:radarEligible\s+true/g)]
+  // Likewise the eligible classes: the overlay annotates bp-core classes, and
+  // every kind of an annotated class is eligible.
+  const eligible = [...overlay.matchAll(/^bp:(\w+)\s+bp:radarEligible\s+true/gm)]
     .map((m) => m[1])
     .sort();
-  assert.deepEqual([...RADAR_ELEMENT_TYPES].sort(), eligible);
+  const { ELEMENTS } = await import("@dlab5/archimate-metamodel");
+  assert.deepEqual(
+    [...new Set(RADAR_ELEMENT_TYPES.map((k) => ELEMENTS[k].cls))].sort(),
+    eligible
+  );
 });

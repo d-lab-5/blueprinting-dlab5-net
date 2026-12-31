@@ -4,13 +4,14 @@ import {
   isElementType,
   isRelationshipType,
 } from "@dlab5/archimate-metamodel";
+import { bpCorePropertyFor, kindForArchimate } from "../archimate/mapping.js";
 import type { ElementTypeId, RelationshipTypeId } from "@dlab5/archimate-metamodel";
 
 import { slugifyId } from "../iri.js";
 import type { AbElement, AbModel, AbRelationship } from "../types.js";
 
 /**
- * An annotated markdown document, read into an ArchiMate model.
+ * An annotated markdown document, read into a model.
  *
  * **One way, and lossy on purpose**, for the same reason `fromMermaidGantt`
  * is: a report carries motivation and prose, not a model. What comes back is
@@ -25,7 +26,7 @@ import type { AbElement, AbModel, AbRelationship } from "../types.js";
  * ## Chief Financial Officer
  * Wants cost per transaction below EUR 0.02 by Q3.
  *
- * <!-- am rel type=influence from=cfo to=cost-per-txn -->
+ * <!-- am rel type=influences from=cfo to=cost-per-txn -->
  * ```
  *
  * They sit where the thing is, rather than in a sidecar keyed by heading text
@@ -160,7 +161,9 @@ export function fromAnnotatedMarkdown(
     text: string,
     headingText?: string
   ): AbElement | null => {
-    const type = attrs.type;
+    // ArchiMate names are still accepted (type=ApplicationComponent), through
+    // the adapter's mapping: documents annotated before ADR-0016 keep working.
+    const type = attrs.type && (isElementType(attrs.type) ? attrs.type : kindForArchimate(attrs.type) ?? attrs.type);
     const id = attrs.id;
 
     if (!type) {
@@ -168,7 +171,7 @@ export function fromAnnotatedMarkdown(
       return null;
     }
     if (!isElementType(type)) {
-      skip(line, text, `"${type}" is not an ArchiMate element type`);
+      skip(line, text, `"${type}" is not an element type`);
       return null;
     }
     if (!id) {
@@ -269,14 +272,16 @@ export function fromAnnotatedMarkdown(
 
   const relIds = new Set<string>();
   for (const { attrs, line, text } of pendingRelationships) {
-    const { type, from, to } = attrs;
+    const { from, to } = attrs;
+    const type =
+      attrs.type && (isRelationshipType(attrs.type) ? attrs.type : bpCorePropertyFor(attrs.type) ?? attrs.type);
 
     if (!type || !from || !to) {
       skip(line, text, "a rel annotation needs type=, from= and to=");
       continue;
     }
     if (!isRelationshipType(type)) {
-      skip(line, text, `"${type}" is not an ArchiMate relationship type`);
+      skip(line, text, `"${type}" is not a relationship type`);
       continue;
     }
 
@@ -294,7 +299,7 @@ export function fromAnnotatedMarkdown(
       skip(
         line,
         text,
-        `ArchiMate does not allow ${type} from ${sourceType} to ${targetType}`
+        `bp-core does not allow ${type} from ${sourceType} to ${targetType}`
       );
       continue;
     }

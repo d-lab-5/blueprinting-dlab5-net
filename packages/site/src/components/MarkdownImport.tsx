@@ -35,7 +35,7 @@ Wants cost per transaction below EUR 0.02 by Q3.
 <!-- am element type=Driver id=cost-per-txn -->
 ## Cost per transaction
 
-<!-- am rel type=influence from=cfo to=cost-per-txn -->`;
+<!-- am rel type=influences from=cfo to=cost-per-txn -->`;
 
 export function MarkdownImport({
   model,
@@ -127,12 +127,12 @@ export function MarkdownImport({
             of creating a twin. Choose it once and keep it.
           </li>
           <li>
-            <code>type=</code> must be a real ArchiMate type — {ELEMENT_TYPE_IDS.length}{" "}
+            <code>type=</code> must be a real element type — {ELEMENT_TYPE_IDS.length}{" "}
             of them. A wrong one is reported, never guessed at.
           </li>
           <li>
             <code>rel</code> needs no id: it is identified by its two ends. A
-            relationship ArchiMate forbids is refused and tells you why.
+            relationship the language forbids is refused and tells you why.
           </li>
           <li>
             <strong>An annotation with <code>name=</code> takes no heading.</strong>{" "}

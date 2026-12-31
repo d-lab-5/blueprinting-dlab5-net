@@ -63,7 +63,7 @@ export function RoadmapEditor({ model, onChange }: Props) {
   // because the model is already in memory and the map is cheap.
   const plateauDates = React.useMemo(() => derivePlateauDates(model), [model]);
   const derived =
-    selected?.type === "Plateau" ? plateauDates.get(selected.id) : undefined;
+    selected?.type === "TargetState" ? plateauDates.get(selected.id) : undefined;
 
   const setElement = (id: string, patch: Partial<AbElement>) => {
     onChange({
@@ -230,7 +230,7 @@ export function RoadmapEditor({ model, onChange }: Props) {
               )}
             </div>
 
-            {selected.type === "Plateau" && (
+            {selected.type === "TargetState" && (
               <div className="bp-field bp-field--derived">
                 <span>Reached</span>
                 {derived && derived.from > 0 ? (
@@ -250,19 +250,19 @@ export function RoadmapEditor({ model, onChange }: Props) {
                     {derived && derived.realisedBy > 0
                       ? `Not yet scheduled — ${derived.realisedBy} work package${
                           derived.realisedBy === 1 ? "" : "s"
-                        } realise${derived.realisedBy === 1 ? "s" : ""} this plateau, none of them dated.`
-                      : "Nothing realises this plateau yet, so there is no date to derive. This is how a starting state looks."}
+                        } realise${derived.realisedBy === 1 ? "s" : ""} this target state, none of them dated.`
+                      : "Nothing realises this target state yet, so there is no date to derive. This is how a starting state looks."}
                   </p>
                 )}
               </div>
             )}
 
             <p className="bp-muted bp-editor__hint">
-              These are ArchiMate Properties, which is what round-trips into
-              Archi; ArchiMate has no native schedule fields. Which of them a
-              type carries is declared in the overlay ontology, not here — an
-              Implementation Event is a moment and so has no end date, and a
-              Plateau is a state reached when the work realising it finishes,
+              These are model properties, which is what round-trips into
+              Archi; neither bp-core nor ArchiMate has native schedule fields. Which of them a
+              type carries is declared in the overlay ontology, not here — a
+              Milestone is a moment and so has no end date, and a
+              Target State is a state reached when the work realising it finishes,
               so its date is derived rather than typed.
             </p>
 
@@ -435,9 +435,9 @@ function RelationshipEditor({
       </div>
       {target && (
         <p className="bp-muted bp-editor__hint">
-          Only relationships ArchiMate 3.2 permits between{" "}
+          Only relationships bp-core permits between{" "}
           {ELEMENTS[element.type].label} and {ELEMENTS[target.type].label} are
-          offered. A trailing · marks a derived one.
+          offered.
         </p>
       )}
     </div>

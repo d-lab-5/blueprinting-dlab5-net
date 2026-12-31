@@ -12,7 +12,7 @@ import {
 import type { ElementTypeId, LayerId } from "@dlab5/archimate-metamodel";
 
 /**
- * Blockly block and toolbox definitions, generated from the ArchiMate
+ * Blockly block and toolbox definitions, generated from the bp-core
  * metamodel.
  *
  * Same idea as the DHC Modeler's blocklyGenerator.js, which builds its palette
@@ -25,7 +25,7 @@ import type { ElementTypeId, LayerId } from "@dlab5/archimate-metamodel";
  * deliberately rather than by nesting everything:
  *
  * **Each element is its own top-level block** and declares a Blockly variable
- * typed with its ArchiMate type. That variable is the element's identity, and
+ * typed with its element kind. That variable is the element's identity, and
  * it is what other blocks refer to. Nesting is not used for identity, because
  * an element referenced from three places cannot be nested in three places.
  *
@@ -101,8 +101,8 @@ function conventionFields(type: ElementTypeId): unknown[] {
   // round trip.
   const dateable =
     type === "WorkPackage" ||
-    type === "ImplementationEvent" ||
-    type === "Plateau";
+    type === "Milestone" ||
+    type === "TargetState";
 
   for (const convention of Object.values(CONVENTIONS)) {
     const key = convention.propertyKey;
@@ -215,12 +215,24 @@ function canBeSource(type: ElementTypeId): boolean {
  * generating 60 x 11 blocks.
  */
 export function generateRelationshipBlocks(): BlocklyBlockDefinition[] {
+  const kinds = Object.keys(ELEMENTS) as ElementTypeId[];
+  // A grouping may take part in any relationship with anything (bp-core
+  // shapes). Counting it as a source would make every relationship offer
+  // every target, which says nothing; the per-pair check in
+  // checkRelationshipBlock still accepts what a grouping is allowed.
+  const unconstrained = new Set(
+    kinds.filter((s) =>
+      Object.keys(RELATIONSHIPS).every((rel) =>
+        kinds.every((t) => isAllowed(s, rel as never, t))
+      )
+    )
+  );
   return Object.keys(RELATIONSHIPS)
     .sort()
     .map((rel) => {
-      const targets = (Object.keys(ELEMENTS) as ElementTypeId[]).filter((target) =>
-        (Object.keys(ELEMENTS) as ElementTypeId[]).some((source) =>
-          isAllowed(source, rel as never, target)
+      const targets = kinds.filter((target) =>
+        kinds.some(
+          (source) => !unconstrained.has(source) && isAllowed(source, rel as never, target)
         )
       );
       return {
@@ -282,7 +294,7 @@ export function generateToolbox(domains?: LayerId[]): BlocklyToolbox {
 /** Provenance, so a generated artefact can say what produced it. */
 export function generationInfo() {
   return {
-    archimateVersion: LANGUAGE_VERSION,
+    languageVersion: LANGUAGE_VERSION,
     elementBlocks: Object.keys(ELEMENTS).length,
     relationshipBlocks: Object.keys(RELATIONSHIPS).length,
   };

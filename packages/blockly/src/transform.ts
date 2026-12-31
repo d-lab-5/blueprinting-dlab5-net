@@ -52,7 +52,7 @@ function fieldCanHold(type: string, key: string, value: string): boolean {
 }
 
 /**
- * Between a Blockly workspace and an ArchiMate ABox.
+ * Between a Blockly workspace and a bp-core ABox.
  *
  * **The ABox is the source of truth and the workspace is derived.** The
  * workspace is regenerated from the model on every load and never persisted as
@@ -100,7 +100,7 @@ const ROW_HEIGHT = 140;
  * back trivial and stable across regenerations.
  */
 export function aboxToWorkspace(model: AbModel): WorkspaceState {
-  // A variable per element, typed with its ArchiMate type. Blockly matches a
+  // A variable per element, typed with its element kind. Blockly matches a
   // field_variable's variableTypes against this, which is what stops an
   // illegal target being offered at all.
   const variables = model.elements.map((el) => ({
@@ -223,7 +223,7 @@ export function workspaceToAbox(
       }
       const type = b.type.slice(ELEMENT_BLOCK_PREFIX.length);
       if (!isElementType(type)) {
-        warnings.push(`ignored "${b.type}": not an ArchiMate element type`);
+        warnings.push(`ignored "${b.type}": not an element type`);
         continue;
       }
 
@@ -283,7 +283,7 @@ export function workspaceToAbox(
       }
       const type = b.type.slice(RELATIONSHIP_BLOCK_PREFIX.length);
       if (!isRelationshipType(type)) {
-        warnings.push(`ignored "${b.type}": not an ArchiMate relationship type`);
+        warnings.push(`ignored "${b.type}": not a relationship type`);
         continue;
       }
 
@@ -304,7 +304,7 @@ export function workspaceToAbox(
           ? ELEMENTS[sourceType].label
           : sourceType;
         warnings.push(
-          `dropped a ${type} from "${sourceId}" to "${target.id}": ArchiMate ` +
+          `dropped a ${type} from "${sourceId}" to "${target.id}": bp-core ` +
             `does not permit ${sourceLabel} --${type}--> ` +
             `${ELEMENTS[target.type].label}`
         );

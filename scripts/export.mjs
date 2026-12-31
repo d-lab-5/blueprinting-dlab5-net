@@ -90,7 +90,9 @@ try {
   console.error(
     `${slug}: ${model.elements.length} elements, ` +
       `${model.relationships.length} relationships, ` +
-      `ArchiMate ${model.languageVersion}, ` +
+      `${model.languageVersion}` +
+      (model.migratedFrom ? ` (read from ${model.migratedFrom})` : "") +
+      `, ` +
       `${findings.filter((f) => f.severity === "error").length} error(s), ` +
       `${findings.filter((f) => f.severity === "warning").length} warning(s)`
   );
@@ -104,7 +106,7 @@ try {
       : turtle;
 
   if (format === "oef") {
-    console.error(`exported as ArchiMate ${model.languageVersion} Open Exchange XML`);
+    console.error(`exported as ArchiMate 3.2 Open Exchange XML, mapped from ${model.languageVersion}`);
   }
 
   if (out) {

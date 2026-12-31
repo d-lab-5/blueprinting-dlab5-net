@@ -26,7 +26,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     /* -- plateaus: the stable states ------------------------------------- */
     {
       id: "p0",
-      type: "Plateau",
+      type: "TargetState",
       name: "P0 Empty Repo",
       documentation:
         "Two commits, a README and a LICENCE. No app, no backend, no model.",
@@ -34,7 +34,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     },
     {
       id: "p1",
-      type: "Plateau",
+      type: "TargetState",
       name: "P1 Authenticated Shell",
       documentation:
         "A deployed Gatsby app behind Cognito on an Amplify Gen 2 backend. " +
@@ -43,7 +43,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     },
     {
       id: "p2",
-      type: "Plateau",
+      type: "TargetState",
       name: "P2 Semantic Backbone",
       documentation:
         "The ArchiMate metamodel, the ABox store and the project entity. " +
@@ -52,7 +52,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     },
     {
       id: "p3",
-      type: "Plateau",
+      type: "TargetState",
       name: "P3 Blueprinting Platform",
       documentation:
         "Views generated from the model across layers, an editor, exchange " +
@@ -302,7 +302,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     /* -- events ------------------------------------------------------------ */
     {
       id: "e-stage-green",
-      type: "ImplementationEvent",
+      type: "Milestone",
       name: "stage builds green",
       documentation:
         "Build 5. Took four attempts: an npm ci that rejected its own " +
@@ -312,13 +312,13 @@ export const PLATFORM_ROADMAP: AbModel = {
     },
     {
       id: "e-first-model",
-      type: "ImplementationEvent",
+      type: "Milestone",
       name: "first model stored",
       properties: { startDate: "2026-08-24", status: "done" },
     },
     {
       id: "e-self-hosting",
-      type: "ImplementationEvent",
+      type: "Milestone",
       name: "the roadmap renders itself",
       documentation:
         "The Gantt above is generated from this model. From here the plan for " +
@@ -328,7 +328,7 @@ export const PLATFORM_ROADMAP: AbModel = {
     },
     {
       id: "e-current-build",
-      type: "ImplementationEvent",
+      type: "Milestone",
       name: "current build",
       documentation:
         "Where the work actually is, as against where the plan said it would " +
@@ -342,51 +342,51 @@ export const PLATFORM_ROADMAP: AbModel = {
 
   relationships: [
     /* Work packages produce deliverables. */
-    { id: "r-wp1-shell", type: "realization", source: "wp1", target: "d-shell", properties: {} },
-    { id: "r-wp2-mm", type: "realization", source: "wp2", target: "d-metamodel", properties: {} },
-    { id: "r-wp3-core", type: "realization", source: "wp3", target: "d-core", properties: {} },
-    { id: "r-wp3-store", type: "realization", source: "wp3", target: "d-store", properties: {} },
-    { id: "r-wp4-gantt", type: "realization", source: "wp4", target: "d-gantt", properties: {} },
-    { id: "r-wp11-ux", type: "realization", source: "wp11", target: "d-designed-ux", properties: {} },
-    { id: "r-wp12-sched", type: "realization", source: "wp12", target: "d-schedule", properties: {} },
-    { id: "r-wp13-rel", type: "realization", source: "wp13", target: "d-releases", properties: {} },
-    { id: "r-sched-p3", type: "realization", source: "d-schedule", target: "p3", properties: {} },
-    { id: "r-rel-p3", type: "realization", source: "d-releases", target: "p3", properties: {} },
+    { id: "r-wp1-shell", type: "realizes", source: "wp1", target: "d-shell", properties: {} },
+    { id: "r-wp2-mm", type: "realizes", source: "wp2", target: "d-metamodel", properties: {} },
+    { id: "r-wp3-core", type: "realizes", source: "wp3", target: "d-core", properties: {} },
+    { id: "r-wp3-store", type: "realizes", source: "wp3", target: "d-store", properties: {} },
+    { id: "r-wp4-gantt", type: "realizes", source: "wp4", target: "d-gantt", properties: {} },
+    { id: "r-wp11-ux", type: "realizes", source: "wp11", target: "d-designed-ux", properties: {} },
+    { id: "r-wp12-sched", type: "realizes", source: "wp12", target: "d-schedule", properties: {} },
+    { id: "r-wp13-rel", type: "realizes", source: "wp13", target: "d-releases", properties: {} },
+    { id: "r-sched-p3", type: "realizes", source: "d-schedule", target: "p3", properties: {} },
+    { id: "r-rel-p3", type: "realizes", source: "d-releases", target: "p3", properties: {} },
 
     /* Deliverables bring about plateaus. Note the direction: ArchiMate has
        the deliverable realising the state, not the state composing it. */
-    { id: "r-shell-p1", type: "realization", source: "d-shell", target: "p1", properties: {} },
-    { id: "r-mm-p2", type: "realization", source: "d-metamodel", target: "p2", properties: {} },
-    { id: "r-core-p2", type: "realization", source: "d-core", target: "p2", properties: {} },
-    { id: "r-store-p2", type: "realization", source: "d-store", target: "p2", properties: {} },
-    { id: "r-gantt-p3", type: "realization", source: "d-gantt", target: "p3", properties: {} },
-    { id: "r-ux-p3", type: "realization", source: "d-designed-ux", target: "p3", properties: {} },
+    { id: "r-shell-p1", type: "realizes", source: "d-shell", target: "p1", properties: {} },
+    { id: "r-mm-p2", type: "realizes", source: "d-metamodel", target: "p2", properties: {} },
+    { id: "r-core-p2", type: "realizes", source: "d-core", target: "p2", properties: {} },
+    { id: "r-store-p2", type: "realizes", source: "d-store", target: "p2", properties: {} },
+    { id: "r-gantt-p3", type: "realizes", source: "d-gantt", target: "p3", properties: {} },
+    { id: "r-ux-p3", type: "realizes", source: "d-designed-ux", target: "p3", properties: {} },
 
     /* Sequencing. This is what a Gantt's "after" dependencies come from. */
-    { id: "r-wp1-wp2", type: "triggering", source: "wp1", target: "wp2", properties: {} },
-    { id: "r-wp2-wp3", type: "triggering", source: "wp2", target: "wp3", properties: {} },
-    { id: "r-wp3-wp4", type: "triggering", source: "wp3", target: "wp4", properties: {} },
-    { id: "r-wp4-wp5", type: "triggering", source: "wp4", target: "wp5", properties: {} },
-    { id: "r-wp4-wp6", type: "triggering", source: "wp4", target: "wp6", properties: {} },
-    { id: "r-wp6-wp7", type: "triggering", source: "wp6", target: "wp7", properties: {} },
-    { id: "r-wp3-wp8", type: "triggering", source: "wp3", target: "wp8", properties: {} },
-    { id: "r-wp4-wp9", type: "triggering", source: "wp4", target: "wp9", properties: {} },
-    { id: "r-wp8-wp10", type: "triggering", source: "wp8", target: "wp10", properties: {} },
-    { id: "r-wp9-wp11", type: "triggering", source: "wp9", target: "wp11", properties: {} },
-    { id: "r-wp11-wp12", type: "triggering", source: "wp11", target: "wp12", properties: {} },
-    { id: "r-wp12-wp13", type: "triggering", source: "wp12", target: "wp13", properties: {} },
-    { id: "r-wp13-wp14", type: "triggering", source: "wp13", target: "wp14", properties: {} },
+    { id: "r-wp1-wp2", type: "triggers", source: "wp1", target: "wp2", properties: {} },
+    { id: "r-wp2-wp3", type: "triggers", source: "wp2", target: "wp3", properties: {} },
+    { id: "r-wp3-wp4", type: "triggers", source: "wp3", target: "wp4", properties: {} },
+    { id: "r-wp4-wp5", type: "triggers", source: "wp4", target: "wp5", properties: {} },
+    { id: "r-wp4-wp6", type: "triggers", source: "wp4", target: "wp6", properties: {} },
+    { id: "r-wp6-wp7", type: "triggers", source: "wp6", target: "wp7", properties: {} },
+    { id: "r-wp3-wp8", type: "triggers", source: "wp3", target: "wp8", properties: {} },
+    { id: "r-wp4-wp9", type: "triggers", source: "wp4", target: "wp9", properties: {} },
+    { id: "r-wp8-wp10", type: "triggers", source: "wp8", target: "wp10", properties: {} },
+    { id: "r-wp9-wp11", type: "triggers", source: "wp9", target: "wp11", properties: {} },
+    { id: "r-wp11-wp12", type: "triggers", source: "wp11", target: "wp12", properties: {} },
+    { id: "r-wp12-wp13", type: "triggers", source: "wp12", target: "wp13", properties: {} },
+    { id: "r-wp13-wp14", type: "triggers", source: "wp13", target: "wp14", properties: {} },
 
     /* Milestones. */
-    { id: "r-wp1-green", type: "triggering", source: "wp1", target: "e-stage-green", properties: {} },
-    { id: "r-wp3-first", type: "triggering", source: "wp3", target: "e-first-model", properties: {} },
-    { id: "r-wp4-self", type: "triggering", source: "wp4", target: "e-self-hosting", properties: {} },
-    { id: "r-wp9-now", type: "triggering", source: "wp9", target: "e-current-build", properties: {} },
+    { id: "r-wp1-green", type: "triggers", source: "wp1", target: "e-stage-green", properties: {} },
+    { id: "r-wp3-first", type: "triggers", source: "wp3", target: "e-first-model", properties: {} },
+    { id: "r-wp4-self", type: "triggers", source: "wp4", target: "e-self-hosting", properties: {} },
+    { id: "r-wp9-now", type: "triggers", source: "wp9", target: "e-current-build", properties: {} },
 
     /* Gaps sit between the states they describe. */
-    { id: "r-p0-gapauth", type: "association", source: "p0", target: "gap-auth", properties: {} },
-    { id: "r-p1-gapvocab", type: "association", source: "p1", target: "gap-vocab", properties: {} },
-    { id: "r-p1-gapstore", type: "association", source: "p1", target: "gap-store", properties: {} },
-    { id: "r-p2-gapviews", type: "association", source: "p2", target: "gap-views", properties: {} },
+    { id: "r-p0-gapauth", type: "relatesTo", source: "p0", target: "gap-auth", properties: {} },
+    { id: "r-p1-gapvocab", type: "relatesTo", source: "p1", target: "gap-vocab", properties: {} },
+    { id: "r-p1-gapstore", type: "relatesTo", source: "p1", target: "gap-store", properties: {} },
+    { id: "r-p2-gapviews", type: "relatesTo", source: "p2", target: "gap-views", properties: {} },
   ],
 };

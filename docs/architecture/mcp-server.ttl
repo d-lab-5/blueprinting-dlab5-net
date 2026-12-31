@@ -1,468 +1,490 @@
-@prefix archimate: <https://purl.org/archimate#>.
 @prefix bp: <https://blueprinting.dlab5.net/ns#>.
+@prefix dcterms: <http://purl.org/dc/terms/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
 
-<https://blueprinting.dlab5.net/i/mcp-server/model> bp:languageVersion "3.2".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent> a archimate:ApplicationComponent;
-    archimate:identifier "agent";
-    archimate:name "LLM agent";
-    archimate:documentation "The consumer. Claude Code registers the server with `claude mcp add archimate`; any MCP client would do.".
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/appsync> a archimate:TechnologyService;
-    archimate:identifier "appsync";
-    archimate:name "AWS AppSync GraphQL API";
-    archimate:documentation "The data plane. The per-product authorization check lives behind it, in the storage proxy.";
-    archimate:hasProperty _:p-e-appsync-0.
-_:p-e-appsync-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "adopt".
-<https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server> a archimate:Artifact;
-    archimate:identifier "artifact-server";
-    archimate:name "dist/index.js";
-    archimate:documentation "The built server, run as `node dist/index.js`.";
-    archimate:hasProperty _:p-e-artifact-server-0.
-_:p-e-artifact-server-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp/package.json".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client> a archimate:ApplicationComponent;
-    archimate:identifier "backend-client";
-    archimate:name "Backend client";
-    archimate:documentation "Signs in to Cognito and talks to AppSync. Isolated so the metamodel half of the server has no dependency on it at all.";
-    archimate:hasProperty _:p-e-backend-client-0.
-_:p-e-backend-client-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp/src/backend.ts".
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/cognito> a archimate:TechnologyService;
-    archimate:identifier "cognito";
-    archimate:name "Amazon Cognito user pool";
-    archimate:documentation "Issues the token whose cognito:groups decide which products the caller can open.";
-    archimate:hasProperty _:p-e-cognito-0.
-_:p-e-cognito-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "adopt".
-<https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-abox> a archimate:DataObject;
-    archimate:identifier "data-abox";
-    archimate:name "Project ABox";
-    archimate:documentation "Turtle in S3, written whole under an ETag precondition. DynamoDB holds only the pointer row.";
-    archimate:hasProperty _:p-e-data-abox-0.
-_:p-e-data-abox-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "docs/adr/0003".
-<https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-metamodel> a archimate:DataObject;
-    archimate:identifier "data-metamodel";
-    archimate:name "ArchiMate 3.2 metamodel";
-    archimate:documentation "Generated from the pinned ontology. The only place the specification enters the codebase.";
-    archimate:hasProperty _:p-e-data-metamodel-0.
-_:p-e-data-metamodel-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/metamodel/src/generated".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec> a archimate:ApplicationFunction;
-    archimate:identifier "fn-answer-spec";
-    archimate:name "Answer a question about ArchiMate";
-    archimate:documentation "Reads the generated metamodel: element types, permitted relationships, whether a relation is direct or derived, and the platform's own overlay conventions.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate> a archimate:ApplicationFunction;
-    archimate:identifier "fn-authenticate";
-    archimate:name "Authenticate and reach the backend";
-    archimate:documentation "Cognito sign-in, then AppSync calls carrying the caller's own groups. The server holds no privilege of its own.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model> a archimate:ApplicationFunction;
-    archimate:identifier "fn-work-model";
-    archimate:name "Read and change a project model";
-    archimate:documentation "Loads the ABox, applies an edit, validates it, and writes it back under the ETag it read.".
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/hosted-transport> a archimate:TechnologyService;
-    archimate:identifier "hosted-transport";
-    archimate:name "Hosted MCP transport";
-    archimate:documentation "stdio works because the server is a child process of its client. Since ADR-0014 the same tools are also served over streamable HTTP for claude.ai, with the caller's own API key as the identity on every request. In trial: one deployment, one client so far.";
-    archimate:hasProperty _:p-e-hosted-transport-0.
-_:p-e-hosted-transport-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "trial".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> a archimate:ApplicationComponent;
-    archimate:identifier "mcp-server";
-    archimate:name "MCP server (@dlab5/archimate-mcp)";
-    archimate:documentation "Twenty-three tools over stdio, beside the agent that uses it; nineteen of them also hosted over HTTP (ADR-0014).";
-    archimate:hasProperty _:p-e-mcp-server-0.
-_:p-e-mcp-server-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools> a archimate:ApplicationComponent;
-    archimate:identifier "metamodel-tools";
-    archimate:name "Metamodel tools";
-    archimate:documentation "Five tools answering questions about ArchiMate 3.2 itself. They need no credentials, because what ArchiMate permits is not anybody's private data.";
-    archimate:hasProperty _:p-e-metamodel-tools-0.
-_:p-e-metamodel-tools-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp/src/tools.ts".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> a archimate:ApplicationComponent;
-    archimate:identifier "model-tools";
-    archimate:name "Model tools";
-    archimate:documentation "Eleven tools reading and writing a project. Available only when the server holds credentials; absent, not merely failing, when it does not.";
-    archimate:hasProperty _:p-e-model-tools-0.
-_:p-e-model-tools-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp/src/tools.ts".
-<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> a archimate:SystemSoftware;
-    archimate:identifier "nodejs";
-    archimate:name "Node.js 22";
-    archimate:documentation "The runtime. Pinned in .nvmrc. Its built-in WebSocket is what lets the UI and MCP checks drive a browser with no dependency at all.";
-    archimate:hasProperty _:p-e-nodejs-0.
-_:p-e-nodejs-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "adopt".
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> a archimate:Grouping;
-    archimate:identifier "radar-platforms";
-    archimate:name "Platforms";
-    archimate:documentation "What this product runs on.".
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> a archimate:Grouping;
-    archimate:identifier "radar-tools";
-    archimate:name "Tools";
-    archimate:documentation "What it is built and checked with.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/shacl-engine> a archimate:ApplicationComponent;
-    archimate:identifier "shacl-engine";
-    archimate:name "rdf-validate-shacl";
-    archimate:documentation "Assessed for the practice checks and not adopted. The checks worth having ask Appendix B whether a more specific relation exists between two element types, which a SHACL engine cannot answer without the whole matrix regenerated as shapes. Twelve direct dependencies for rules that are clearer in TypeScript.";
-    archimate:hasProperty _:p-e-shacl-engine-0.
-_:p-e-shacl-engine-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "hold".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/shacl-engine> archimate:hasProperty _:p-e-shacl-engine-1.
-_:p-e-shacl-engine-1 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "docs/adr/0004".
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio> a archimate:TechnologyService;
-    archimate:identifier "stdio";
-    archimate:name "Standard input and output streams";
-    archimate:documentation "The transport. stdout carries JSON-RPC and nothing else — diagnostics go to stderr, because anything else on stdout corrupts the session.";
-    archimate:hasProperty _:p-e-stdio-0.
-_:p-e-stdio-0 a archimate:Property;
-    archimate:propertyKey "radarRing";
-    archimate:propertyValue "adopt".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec> a archimate:ApplicationProcess;
-    archimate:identifier "step-answer-spec";
-    archimate:name "Answer from the metamodel";
-    archimate:documentation "The short path. No network, no credentials, no project — the generated metamodel is already in memory.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply> a archimate:ApplicationProcess;
-    archimate:identifier "step-apply";
-    archimate:name "Apply the change";
-    archimate:documentation "In memory, against the model just read.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-call> a archimate:ApplicationProcess;
-    archimate:identifier "step-call";
-    archimate:name "Call a tool";
-    archimate:documentation "The agent sends tools/call over stdio.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read> a archimate:ApplicationProcess;
-    archimate:identifier "step-read";
-    archimate:name "Read the ABox and its ETag";
-    archimate:documentation "The ETag read here is the one the write is conditioned on. Read and write are a pair.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return> a archimate:ApplicationProcess;
-    archimate:identifier "step-return";
-    archimate:name "Return the result";
-    archimate:documentation "Errors return as readable content rather than as a transport failure, so the agent can act on the reason.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route> a archimate:ApplicationProcess;
-    archimate:identifier "step-route";
-    archimate:name "Route the call";
-    archimate:documentation "The server matches the tool name. Everything after this depends on which half of the surface was asked for.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin> a archimate:ApplicationProcess;
-    archimate:identifier "step-signin";
-    archimate:name "Obtain a session";
-    archimate:documentation "Cognito sign-in, reused across calls. The server holds no privilege of its own; the caller's groups travel with the token.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate> a archimate:ApplicationProcess;
-    archimate:identifier "step-validate";
-    archimate:name "Validate against the metamodel";
-    archimate:documentation "A model that fails validation is never written. The stored Turtle is read by Archi, rdflib and the MCP server itself, so a broken graph there is far more expensive than a refused write.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write> a archimate:ApplicationProcess;
-    archimate:identifier "step-write";
-    archimate:name "Write under the ETag";
-    archimate:documentation "Refused if anything changed since the read, which is what makes concurrent editing safe without a lock.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-model> a archimate:ApplicationService;
-    archimate:identifier "svc-model";
-    archimate:name "Project model service";
-    archimate:documentation "Read and write access to one project's ABox, bounded by the caller's Cognito groups.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-spec> a archimate:ApplicationService;
-    archimate:identifier "svc-spec";
-    archimate:name "ArchiMate specification service";
-    archimate:documentation "What an agent can ask with no account at all. The reason the server still starts without credentials.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface> a archimate:ApplicationInterface;
-    archimate:identifier "tool-interface";
-    archimate:name "MCP tool interface (stdio, JSON-RPC)";
-    archimate:documentation "The protocol surface: initialize, tools/list, tools/call. stdio rather than HTTP — the server is a child process of its client.";
-    archimate:hasProperty _:p-e-tool-interface-0.
-_:p-e-tool-interface-0 a archimate:Property;
-    archimate:propertyKey "reference";
-    archimate:propertyValue "packages/mcp/src/index.ts".
-<https://blueprinting.dlab5.net/i/mcp-server/Node/workstation> a archimate:Node;
-    archimate:identifier "workstation";
-    archimate:name "Agent workstation";
-    archimate:documentation "Wherever the agent runs. The server is a child process on the same machine, which is what makes stdio sufficient.".
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-call>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/agent--assignment--step-call> a archimate:Relationship;
-    archimate:identifier "agent--assignment--step-call";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-call>.
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/appsync> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/appsync--serving--fn-work-model> a archimate:Relationship;
-    archimate:identifier "appsync--serving--fn-work-model";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/appsync>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server> archimate:realization <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>.
-<https://blueprinting.dlab5.net/i/mcp-server/realization/artifact-server--realization--mcp-server> a archimate:Relationship;
-    archimate:identifier "artifact-server--realization--mcp-server";
-    bp:relationshipType archimate:realization;
+<https://blueprinting.dlab5.net/i/mcp-server/model> bp:languageVersion "bp-core/0.1".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/agent> a bp:Container;
+    dcterms:identifier "agent";
+    rdfs:label "LLM agent";
+    dcterms:description "The consumer. Claude Code registers the server with `claude mcp add archimate`; any MCP client would do.".
+<https://blueprinting.dlab5.net/i/mcp-server/Service/appsync> a bp:Service;
+    dcterms:identifier "appsync";
+    rdfs:label "AWS AppSync GraphQL API";
+    dcterms:description "The data plane. The per-product authorization check lives behind it, in the storage proxy.";
+    bp:realm bp:TechnologyRealm;
+    bp:hasProperty _:p-e-appsync-0.
+_:p-e-appsync-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "adopt".
+<https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server> a bp:Artifact;
+    dcterms:identifier "artifact-server";
+    rdfs:label "dist/index.js";
+    dcterms:description "The built server, run as `node dist/index.js`.";
+    bp:hasProperty _:p-e-artifact-server-0.
+_:p-e-artifact-server-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp/package.json".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client> a bp:Container;
+    dcterms:identifier "backend-client";
+    rdfs:label "Backend client";
+    dcterms:description "Signs in to Cognito and talks to AppSync. Isolated so the metamodel half of the server has no dependency on it at all.";
+    bp:hasProperty _:p-e-backend-client-0.
+_:p-e-backend-client-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp/src/backend.ts".
+<https://blueprinting.dlab5.net/i/mcp-server/Service/cognito> a bp:Service;
+    dcterms:identifier "cognito";
+    rdfs:label "Amazon Cognito user pool";
+    dcterms:description "Issues the token whose cognito:groups decide which products the caller can open.";
+    bp:realm bp:TechnologyRealm;
+    bp:hasProperty _:p-e-cognito-0.
+_:p-e-cognito-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "adopt".
+<https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-abox> a bp:InformationObject;
+    dcterms:identifier "data-abox";
+    rdfs:label "Project ABox";
+    dcterms:description "Turtle in S3, written whole under an ETag precondition. DynamoDB holds only the pointer row.";
+    bp:realm bp:ApplicationRealm;
+    bp:hasProperty _:p-e-data-abox-0.
+_:p-e-data-abox-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "docs/adr/0003".
+<https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-metamodel> a bp:InformationObject;
+    dcterms:identifier "data-metamodel";
+    rdfs:label "ArchiMate 3.2 metamodel";
+    dcterms:description "Generated from the pinned ontology. The only place the specification enters the codebase.";
+    bp:realm bp:ApplicationRealm;
+    bp:hasProperty _:p-e-data-metamodel-0.
+_:p-e-data-metamodel-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/metamodel/src/generated".
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec> a bp:Function;
+    dcterms:identifier "fn-answer-spec";
+    rdfs:label "Answer a question about ArchiMate";
+    dcterms:description "Reads the generated metamodel: element types, permitted relationships, whether a relation is direct or derived, and the platform's own overlay conventions.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate> a bp:Function;
+    dcterms:identifier "fn-authenticate";
+    rdfs:label "Authenticate and reach the backend";
+    dcterms:description "Cognito sign-in, then AppSync calls carrying the caller's own groups. The server holds no privilege of its own.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model> a bp:Function;
+    dcterms:identifier "fn-work-model";
+    rdfs:label "Read and change a project model";
+    dcterms:description "Loads the ABox, applies an edit, validates it, and writes it back under the ETag it read.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/hosted-transport> a bp:Service;
+    dcterms:identifier "hosted-transport";
+    rdfs:label "Hosted MCP transport";
+    dcterms:description "stdio works because the server is a child process of its client. Since ADR-0014 the same tools are also served over streamable HTTP for claude.ai, with the caller's own API key as the identity on every request. In trial: one deployment, one client so far.";
+    bp:realm bp:TechnologyRealm;
+    bp:hasProperty _:p-e-hosted-transport-0.
+_:p-e-hosted-transport-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "trial".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> a bp:Container;
+    dcterms:identifier "mcp-server";
+    rdfs:label "MCP server (@dlab5/archimate-mcp)";
+    dcterms:description "Twenty-three tools over stdio, beside the agent that uses it; nineteen of them also hosted over HTTP (ADR-0014).";
+    bp:hasProperty _:p-e-mcp-server-0.
+_:p-e-mcp-server-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools> a bp:Container;
+    dcterms:identifier "metamodel-tools";
+    rdfs:label "Metamodel tools";
+    dcterms:description "Five tools answering questions about ArchiMate 3.2 itself. They need no credentials, because what ArchiMate permits is not anybody's private data.";
+    bp:hasProperty _:p-e-metamodel-tools-0.
+_:p-e-metamodel-tools-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp/src/tools.ts".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> a bp:Container;
+    dcterms:identifier "model-tools";
+    rdfs:label "Model tools";
+    dcterms:description "Eleven tools reading and writing a project. Available only when the server holds credentials; absent, not merely failing, when it does not.";
+    bp:hasProperty _:p-e-model-tools-0.
+_:p-e-model-tools-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp/src/tools.ts".
+<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> a bp:SystemSoftware;
+    dcterms:identifier "nodejs";
+    rdfs:label "Node.js 22";
+    dcterms:description "The runtime. Pinned in .nvmrc. Its built-in WebSocket is what lets the UI and MCP checks drive a browser with no dependency at all.";
+    bp:hasProperty _:p-e-nodejs-0.
+_:p-e-nodejs-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "adopt".
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> a bp:Grouping;
+    dcterms:identifier "radar-platforms";
+    rdfs:label "Platforms";
+    dcterms:description "What this product runs on.".
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> a bp:Grouping;
+    dcterms:identifier "radar-tools";
+    rdfs:label "Tools";
+    dcterms:description "What it is built and checked with.".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/shacl-engine> a bp:Container;
+    dcterms:identifier "shacl-engine";
+    rdfs:label "rdf-validate-shacl";
+    dcterms:description "Assessed for the practice checks and not adopted. The checks worth having ask Appendix B whether a more specific relation exists between two element types, which a SHACL engine cannot answer without the whole matrix regenerated as shapes. Twelve direct dependencies for rules that are clearer in TypeScript.";
+    bp:hasProperty _:p-e-shacl-engine-0.
+_:p-e-shacl-engine-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "hold".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/shacl-engine> bp:hasProperty _:p-e-shacl-engine-1.
+_:p-e-shacl-engine-1 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "docs/adr/0004".
+<https://blueprinting.dlab5.net/i/mcp-server/Service/stdio> a bp:Service;
+    dcterms:identifier "stdio";
+    rdfs:label "Standard input and output streams";
+    dcterms:description "The transport. stdout carries JSON-RPC and nothing else — diagnostics go to stderr, because anything else on stdout corrupts the session.";
+    bp:realm bp:TechnologyRealm;
+    bp:hasProperty _:p-e-stdio-0.
+_:p-e-stdio-0 a bp:Property;
+    bp:propertyKey "radarRing";
+    bp:propertyValue "adopt".
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec> a bp:Process;
+    dcterms:identifier "step-answer-spec";
+    rdfs:label "Answer from the metamodel";
+    dcterms:description "The short path. No network, no credentials, no project — the generated metamodel is already in memory.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply> a bp:Process;
+    dcterms:identifier "step-apply";
+    rdfs:label "Apply the change";
+    dcterms:description "In memory, against the model just read.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-call> a bp:Process;
+    dcterms:identifier "step-call";
+    rdfs:label "Call a tool";
+    dcterms:description "The agent sends tools/call over stdio.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-read> a bp:Process;
+    dcterms:identifier "step-read";
+    rdfs:label "Read the ABox and its ETag";
+    dcterms:description "The ETag read here is the one the write is conditioned on. Read and write are a pair.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-return> a bp:Process;
+    dcterms:identifier "step-return";
+    rdfs:label "Return the result";
+    dcterms:description "Errors return as readable content rather than as a transport failure, so the agent can act on the reason.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-route> a bp:Process;
+    dcterms:identifier "step-route";
+    rdfs:label "Route the call";
+    dcterms:description "The server matches the tool name. Everything after this depends on which half of the surface was asked for.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin> a bp:Process;
+    dcterms:identifier "step-signin";
+    rdfs:label "Obtain a session";
+    dcterms:description "Cognito sign-in, reused across calls. The server holds no privilege of its own; the caller's groups travel with the token.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate> a bp:Process;
+    dcterms:identifier "step-validate";
+    rdfs:label "Validate against the metamodel";
+    dcterms:description "A model that fails validation is never written. The stored Turtle is read by Archi, rdflib and the MCP server itself, so a broken graph there is far more expensive than a refused write.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-write> a bp:Process;
+    dcterms:identifier "step-write";
+    rdfs:label "Write under the ETag";
+    dcterms:description "Refused if anything changed since the read, which is what makes concurrent editing safe without a lock.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/svc-model> a bp:Service;
+    dcterms:identifier "svc-model";
+    rdfs:label "Project model service";
+    dcterms:description "Read and write access to one project's ABox, bounded by the caller's Cognito groups.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/svc-spec> a bp:Service;
+    dcterms:identifier "svc-spec";
+    rdfs:label "ArchiMate specification service";
+    dcterms:description "What an agent can ask with no account at all. The reason the server still starts without credentials.";
+    bp:realm bp:ApplicationRealm.
+<https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface> a bp:Interface;
+    dcterms:identifier "tool-interface";
+    rdfs:label "MCP tool interface (stdio, JSON-RPC)";
+    dcterms:description "The protocol surface: initialize, tools/list, tools/call. stdio rather than HTTP — the server is a child process of its client.";
+    bp:realm bp:ApplicationRealm;
+    bp:hasProperty _:p-e-tool-interface-0.
+_:p-e-tool-interface-0 a bp:Property;
+    bp:propertyKey "reference";
+    bp:propertyValue "packages/mcp/src/index.ts".
+<https://blueprinting.dlab5.net/i/mcp-server/DeploymentNode/workstation> a bp:DeploymentNode;
+    dcterms:identifier "workstation";
+    rdfs:label "Agent workstation";
+    dcterms:description "Wherever the agent runs. The server is a child process on the same machine, which is what makes stdio sufficient.".
+<https://blueprinting.dlab5.net/i/mcp-server/Container/agent> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-call>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/agent-assignment-step-call> a bp:Relationship;
+    dcterms:identifier "agent-assignment-step-call";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-call>.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/appsync> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/appsync-serving-fn-work-model> a bp:Relationship;
+    dcterms:identifier "appsync-serving-fn-work-model";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Service/appsync>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server> bp:realizes <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>.
+<https://blueprinting.dlab5.net/i/mcp-server/realizes/artifact-server-realization-mcp-server> a bp:Relationship;
+    dcterms:identifier "artifact-server-realization-mcp-server";
+    bp:relationshipType bp:realizes;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/backend-client--assignment--fn-authenticate> a archimate:Relationship;
-    archimate:identifier "backend-client--assignment--fn-authenticate";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/backend-client--assignment--step-signin> a archimate:Relationship;
-    archimate:identifier "backend-client--assignment--step-signin";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin>.
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/cognito> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/cognito--serving--fn-authenticate> a archimate:Relationship;
-    archimate:identifier "cognito--serving--fn-authenticate";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/cognito>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec> archimate:access <https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-metamodel>.
-<https://blueprinting.dlab5.net/i/mcp-server/access/fn-answer-spec--access--data-metamodel> a archimate:Relationship;
-    archimate:identifier "fn-answer-spec--access--data-metamodel";
-    bp:relationshipType archimate:access;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-metamodel>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec> archimate:realization <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/realization/fn-answer-spec--realization--svc-spec> a archimate:Relationship;
-    archimate:identifier "fn-answer-spec--realization--svc-spec";
-    bp:relationshipType archimate:realization;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/fn-authenticate--serving--fn-work-model> a archimate:Relationship;
-    archimate:identifier "fn-authenticate--serving--fn-work-model";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-authenticate>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model> archimate:access <https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-abox>.
-<https://blueprinting.dlab5.net/i/mcp-server/access/fn-work-model--access--data-abox> a archimate:Relationship;
-    archimate:identifier "fn-work-model--access--data-abox";
-    bp:relationshipType archimate:access;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/DataObject/data-abox>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model> archimate:realization <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/realization/fn-work-model--realization--svc-model> a archimate:Relationship;
-    archimate:identifier "fn-work-model--realization--svc-model";
-    bp:relationshipType archimate:realization;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/mcp-server--assignment--step-return> a archimate:Relationship;
-    archimate:identifier "mcp-server--assignment--step-return";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/mcp-server--assignment--step-route> a archimate:Relationship;
-    archimate:identifier "mcp-server--assignment--step-route";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:composition <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client>.
-<https://blueprinting.dlab5.net/i/mcp-server/composition/mcp-server--composition--backend-client> a archimate:Relationship;
-    archimate:identifier "mcp-server--composition--backend-client";
-    bp:relationshipType archimate:composition;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/backend-client>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:composition <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools>.
-<https://blueprinting.dlab5.net/i/mcp-server/composition/mcp-server--composition--metamodel-tools> a archimate:Relationship;
-    archimate:identifier "mcp-server--composition--metamodel-tools";
-    bp:relationshipType archimate:composition;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:composition <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>.
-<https://blueprinting.dlab5.net/i/mcp-server/composition/mcp-server--composition--model-tools> a archimate:Relationship;
-    archimate:identifier "mcp-server--composition--model-tools";
-    bp:relationshipType archimate:composition;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server> archimate:composition <https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface>.
-<https://blueprinting.dlab5.net/i/mcp-server/composition/mcp-server--composition--tool-interface> a archimate:Relationship;
-    archimate:identifier "mcp-server--composition--tool-interface";
-    bp:relationshipType archimate:composition;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/mcp-server>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/metamodel-tools--assignment--fn-answer-spec> a archimate:Relationship;
-    archimate:identifier "metamodel-tools--assignment--fn-answer-spec";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/metamodel-tools--assignment--step-answer-spec> a archimate:Relationship;
-    archimate:identifier "metamodel-tools--assignment--step-answer-spec";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/metamodel-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/model-tools--assignment--fn-work-model> a archimate:Relationship;
-    archimate:identifier "model-tools--assignment--fn-work-model";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationFunction/fn-work-model>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/model-tools--assignment--step-apply> a archimate:Relationship;
-    archimate:identifier "model-tools--assignment--step-apply";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/model-tools--assignment--step-read> a archimate:Relationship;
-    archimate:identifier "model-tools--assignment--step-read";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/model-tools--assignment--step-validate> a archimate:Relationship;
-    archimate:identifier "model-tools--assignment--step-validate";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/model-tools--assignment--step-write> a archimate:Relationship;
-    archimate:identifier "model-tools--assignment--step-write";
-    bp:relationshipType archimate:assignment;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/model-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write>.
-<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/nodejs--assignment--artifact-server> a archimate:Relationship;
-    archimate:identifier "nodejs--assignment--artifact-server";
-    bp:relationshipType archimate:assignment;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/backend-client-assignment-fn-authenticate> a bp:Relationship;
+    dcterms:identifier "backend-client-assignment-fn-authenticate";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/backend-client-assignment-step-signin> a bp:Relationship;
+    dcterms:identifier "backend-client-assignment-step-signin";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin>.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/cognito> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/cognito-serving-fn-authenticate> a bp:Relationship;
+    dcterms:identifier "cognito-serving-fn-authenticate";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Service/cognito>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate>.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec> bp:accesses <https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-metamodel>.
+<https://blueprinting.dlab5.net/i/mcp-server/accesses/fn-answer-spec-access-data-metamodel> a bp:Relationship;
+    dcterms:identifier "fn-answer-spec-access-data-metamodel";
+    bp:relationshipType bp:accesses;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-metamodel>.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec> bp:realizes <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/realizes/fn-answer-spec-realization-svc-spec> a bp:Relationship;
+    dcterms:identifier "fn-answer-spec-realization-svc-spec";
+    bp:relationshipType bp:realizes;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/fn-authenticate-serving-fn-work-model> a bp:Relationship;
+    dcterms:identifier "fn-authenticate-serving-fn-work-model";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-authenticate>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model> bp:accesses <https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-abox>.
+<https://blueprinting.dlab5.net/i/mcp-server/accesses/fn-work-model-access-data-abox> a bp:Relationship;
+    dcterms:identifier "fn-work-model-access-data-abox";
+    bp:relationshipType bp:accesses;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/InformationObject/data-abox>.
+<https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model> bp:realizes <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/realizes/fn-work-model-realization-svc-model> a bp:Relationship;
+    dcterms:identifier "fn-work-model-realization-svc-model";
+    bp:relationshipType bp:realizes;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/mcp-server-assignment-step-return> a bp:Relationship;
+    dcterms:identifier "mcp-server-assignment-step-return";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/mcp-server-assignment-step-route> a bp:Relationship;
+    dcterms:identifier "mcp-server-assignment-step-route";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:composedOf <https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client>.
+<https://blueprinting.dlab5.net/i/mcp-server/composedOf/mcp-server-composition-backend-client> a bp:Relationship;
+    dcterms:identifier "mcp-server-composition-backend-client";
+    bp:relationshipType bp:composedOf;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/backend-client>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:composedOf <https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools>.
+<https://blueprinting.dlab5.net/i/mcp-server/composedOf/mcp-server-composition-metamodel-tools> a bp:Relationship;
+    dcterms:identifier "mcp-server-composition-metamodel-tools";
+    bp:relationshipType bp:composedOf;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:composedOf <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>.
+<https://blueprinting.dlab5.net/i/mcp-server/composedOf/mcp-server-composition-model-tools> a bp:Relationship;
+    dcterms:identifier "mcp-server-composition-model-tools";
+    bp:relationshipType bp:composedOf;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server> bp:composedOf <https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface>.
+<https://blueprinting.dlab5.net/i/mcp-server/composedOf/mcp-server-composition-tool-interface> a bp:Relationship;
+    dcterms:identifier "mcp-server-composition-tool-interface";
+    bp:relationshipType bp:composedOf;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/mcp-server>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/metamodel-tools-assignment-fn-answer-spec> a bp:Relationship;
+    dcterms:identifier "metamodel-tools-assignment-fn-answer-spec";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/metamodel-tools-assignment-step-answer-spec> a bp:Relationship;
+    dcterms:identifier "metamodel-tools-assignment-step-answer-spec";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/metamodel-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/model-tools-assignment-fn-work-model> a bp:Relationship;
+    dcterms:identifier "model-tools-assignment-fn-work-model";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Function/fn-work-model>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/model-tools-assignment-step-apply> a bp:Relationship;
+    dcterms:identifier "model-tools-assignment-step-apply";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-read>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/model-tools-assignment-step-read> a bp:Relationship;
+    dcterms:identifier "model-tools-assignment-step-read";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-read>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/model-tools-assignment-step-validate> a bp:Relationship;
+    dcterms:identifier "model-tools-assignment-step-validate";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate>.
+<https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Process/step-write>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/model-tools-assignment-step-write> a bp:Relationship;
+    dcterms:identifier "model-tools-assignment-step-write";
+    bp:relationshipType bp:performs;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Container/model-tools>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-write>.
+<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/nodejs-assignment-artifact-server> a bp:Relationship;
+    dcterms:identifier "nodejs-assignment-artifact-server";
+    bp:relationshipType bp:performs;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>;
     bp:target <https://blueprinting.dlab5.net/i/mcp-server/Artifact/artifact-server>.
-<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> archimate:assignment <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio>.
-<https://blueprinting.dlab5.net/i/mcp-server/assignment/nodejs--assignment--stdio> a archimate:Relationship;
-    archimate:identifier "nodejs--assignment--stdio";
-    bp:relationshipType archimate:assignment;
+<https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs> bp:performs <https://blueprinting.dlab5.net/i/mcp-server/Service/stdio>.
+<https://blueprinting.dlab5.net/i/mcp-server/performs/nodejs-assignment-stdio> a bp:Relationship;
+    dcterms:identifier "nodejs-assignment-stdio";
+    bp:relationshipType bp:performs;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/appsync>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-platforms--aggregation--appsync> a archimate:Relationship;
-    archimate:identifier "radar-platforms--aggregation--appsync";
-    bp:relationshipType archimate:aggregation;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/stdio>.
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/Service/appsync>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-platforms-aggregation-appsync> a bp:Relationship;
+    dcterms:identifier "radar-platforms-aggregation-appsync";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/appsync>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/cognito>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-platforms--aggregation--cognito> a archimate:Relationship;
-    archimate:identifier "radar-platforms--aggregation--cognito";
-    bp:relationshipType archimate:aggregation;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/appsync>.
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/Service/cognito>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-platforms-aggregation-cognito> a bp:Relationship;
+    dcterms:identifier "radar-platforms-aggregation-cognito";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/cognito>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-platforms--aggregation--nodejs> a archimate:Relationship;
-    archimate:identifier "radar-platforms--aggregation--nodejs";
-    bp:relationshipType archimate:aggregation;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/cognito>.
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-platforms-aggregation-nodejs> a bp:Relationship;
+    dcterms:identifier "radar-platforms-aggregation-nodejs";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-platforms>;
     bp:target <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/hosted-transport>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-tools--aggregation--hosted-transport> a archimate:Relationship;
-    archimate:identifier "radar-tools--aggregation--hosted-transport";
-    bp:relationshipType archimate:aggregation;
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/Service/hosted-transport>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-tools-aggregation-hosted-transport> a bp:Relationship;
+    dcterms:identifier "radar-tools-aggregation-hosted-transport";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/hosted-transport>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/shacl-engine>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-tools--aggregation--shacl-engine> a archimate:Relationship;
-    archimate:identifier "radar-tools--aggregation--shacl-engine";
-    bp:relationshipType archimate:aggregation;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/hosted-transport>.
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/Container/shacl-engine>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-tools-aggregation-shacl-engine> a bp:Relationship;
+    dcterms:identifier "radar-tools-aggregation-shacl-engine";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/shacl-engine>.
-<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> archimate:aggregation <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio>.
-<https://blueprinting.dlab5.net/i/mcp-server/aggregation/radar-tools--aggregation--stdio> a archimate:Relationship;
-    archimate:identifier "radar-tools--aggregation--stdio";
-    bp:relationshipType archimate:aggregation;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/shacl-engine>.
+<https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools> bp:aggregates <https://blueprinting.dlab5.net/i/mcp-server/Service/stdio>.
+<https://blueprinting.dlab5.net/i/mcp-server/aggregates/radar-tools-aggregation-stdio> a bp:Relationship;
+    dcterms:identifier "radar-tools-aggregation-stdio";
+    bp:relationshipType bp:aggregates;
     bp:source <https://blueprinting.dlab5.net/i/mcp-server/Grouping/radar-tools>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio>.
-<https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/stdio--serving--tool-interface> a archimate:Relationship;
-    archimate:identifier "stdio--serving--tool-interface";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/TechnologyService/stdio>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-answer-spec--triggering--step-return> a archimate:Relationship;
-    archimate:identifier "step-answer-spec--triggering--step-return";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-apply--triggering--step-validate> a archimate:Relationship;
-    archimate:identifier "step-apply--triggering--step-validate";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-call> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-call--triggering--step-route> a archimate:Relationship;
-    archimate:identifier "step-call--triggering--step-route";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-call>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-read--triggering--step-apply> a archimate:Relationship;
-    archimate:identifier "step-read--triggering--step-apply";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-apply>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-route--triggering--step-answer-spec> a archimate:Relationship;
-    archimate:identifier "step-route--triggering--step-answer-spec";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-answer-spec>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-route--triggering--step-signin> a archimate:Relationship;
-    archimate:identifier "step-route--triggering--step-signin";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-route>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-signin--triggering--step-read> a archimate:Relationship;
-    archimate:identifier "step-signin--triggering--step-read";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-signin>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-read>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-validate--triggering--step-write> a archimate:Relationship;
-    archimate:identifier "step-validate--triggering--step-write";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-validate>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write> archimate:triggering <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/triggering/step-write--triggering--step-return> a archimate:Relationship;
-    archimate:identifier "step-write--triggering--step-return";
-    bp:relationshipType archimate:triggering;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-write>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationProcess/step-return>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-model> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/svc-model--serving--agent> a archimate:Relationship;
-    archimate:identifier "svc-model--serving--agent";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-model>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-spec> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/svc-spec--serving--agent> a archimate:Relationship;
-    archimate:identifier "svc-spec--serving--agent";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationService/svc-spec>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface> archimate:serving <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/serving/tool-interface--serving--agent> a archimate:Relationship;
-    archimate:identifier "tool-interface--serving--agent";
-    bp:relationshipType archimate:serving;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/ApplicationInterface/tool-interface>;
-    bp:target <https://blueprinting.dlab5.net/i/mcp-server/ApplicationComponent/agent>.
-<https://blueprinting.dlab5.net/i/mcp-server/Node/workstation> archimate:composition <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.
-<https://blueprinting.dlab5.net/i/mcp-server/composition/workstation--composition--nodejs> a archimate:Relationship;
-    archimate:identifier "workstation--composition--nodejs";
-    bp:relationshipType archimate:composition;
-    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Node/workstation>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Service/stdio>.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/stdio> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/stdio-serving-tool-interface> a bp:Relationship;
+    dcterms:identifier "stdio-serving-tool-interface";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Service/stdio>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-answer-spec-triggering-step-return> a bp:Relationship;
+    dcterms:identifier "step-answer-spec-triggering-step-return";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-apply-triggering-step-validate> a bp:Relationship;
+    dcterms:identifier "step-apply-triggering-step-validate";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-call> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-call-triggering-step-route> a bp:Relationship;
+    dcterms:identifier "step-call-triggering-step-route";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-call>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-read> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-read-triggering-step-apply> a bp:Relationship;
+    dcterms:identifier "step-read-triggering-step-apply";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-read>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-apply>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-route> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-route-triggering-step-answer-spec> a bp:Relationship;
+    dcterms:identifier "step-route-triggering-step-answer-spec";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-answer-spec>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-route> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-route-triggering-step-signin> a bp:Relationship;
+    dcterms:identifier "step-route-triggering-step-signin";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-route>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-read>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-signin-triggering-step-read> a bp:Relationship;
+    dcterms:identifier "step-signin-triggering-step-read";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-signin>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-read>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-write>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-validate-triggering-step-write> a bp:Relationship;
+    dcterms:identifier "step-validate-triggering-step-write";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-validate>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-write>.
+<https://blueprinting.dlab5.net/i/mcp-server/Process/step-write> bp:triggers <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/triggers/step-write-triggering-step-return> a bp:Relationship;
+    dcterms:identifier "step-write-triggering-step-return";
+    bp:relationshipType bp:triggers;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Process/step-write>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Process/step-return>.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/svc-model> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/svc-model-serving-agent> a bp:Relationship;
+    dcterms:identifier "svc-model-serving-agent";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-model>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/Service/svc-spec> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/svc-spec-serving-agent> a bp:Relationship;
+    dcterms:identifier "svc-spec-serving-agent";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Service/svc-spec>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface> bp:serves <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/serves/tool-interface-serving-agent> a bp:Relationship;
+    dcterms:identifier "tool-interface-serving-agent";
+    bp:relationshipType bp:serves;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/Interface/tool-interface>;
+    bp:target <https://blueprinting.dlab5.net/i/mcp-server/Container/agent>.
+<https://blueprinting.dlab5.net/i/mcp-server/DeploymentNode/workstation> bp:composedOf <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.
+<https://blueprinting.dlab5.net/i/mcp-server/composedOf/workstation-composition-nodejs> a bp:Relationship;
+    dcterms:identifier "workstation-composition-nodejs";
+    bp:relationshipType bp:composedOf;
+    bp:source <https://blueprinting.dlab5.net/i/mcp-server/DeploymentNode/workstation>;
     bp:target <https://blueprinting.dlab5.net/i/mcp-server/SystemSoftware/nodejs>.

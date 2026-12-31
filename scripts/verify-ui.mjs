@@ -24,6 +24,7 @@
  * That is not a limitation of the check — it is ADR-0002's invariant, and the
  * one a shell change is most likely to break.
  */
+import { ELEMENT_TYPE_IDS } from "@dlab5/archimate-metamodel";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1024,7 +1025,7 @@ async function ganttImport(cdp) {
     v.summary ?? "no summary"
   );
   check(
-    /1 plateau, 2 work packages, 1 milestone/.test(v.summary ?? ""),
+    /1 target state, 2 work packages, 1 milestone/.test(v.summary ?? ""),
     "the preview counts sections, tasks and milestones correctly",
     v.summary ?? ""
   );
@@ -1233,9 +1234,9 @@ async function editor(cdp) {
   `;
 
   const CASES = [
-    ["Work Package", ["Start date", "End date", "Cost", "Status"], []],
-    ["Implementation Event", ["Start date", "Status"], ["End date", "Cost"]],
-    ["Plateau", ["Status"], ["Start date", "End date", "Cost"]],
+    ["Work package", ["Start date", "End date", "Cost", "Status"], []],
+    ["Milestone", ["Start date", "Status"], ["End date", "Cost"]],
+    ["Target state", ["Status"], ["Start date", "End date", "Cost"]],
     ["Deliverable", ["Status"], ["Start date", "End date", "Cost"]],
     ["Gap", ["Status"], ["Start date", "End date", "Cost"]],
   ];
@@ -1277,14 +1278,14 @@ async function editor(cdp) {
       );
     }
 
-    if (type === "Plateau") {
+    if (type === "Target state") {
       check(
         form.derived !== null,
-        "Plateau: shows a derived date instead of an editable one",
+        "Target state: shows a derived date instead of an editable one",
         form.derived ? form.derived.slice(0, 60) : "no derived block"
       );
     }
-    if (type === "Work Package") {
+    if (type === "Work package") {
       check(
         form.headings.includes("Incoming relationships"),
         "the editor shows incoming relationships, not only outgoing",
@@ -1293,7 +1294,7 @@ async function editor(cdp) {
     }
   }
 
-  // The first plateau in the list may be one nothing realises, which shows
+  // The first target state in the list may be one nothing realises, which shows
   // "not yet scheduled" — correct, and proof of the empty path only. Walk all
   // of them and require at least one real derived date, or the derivation
   // could be returning nothing and every assertion above would still pass.
@@ -1303,7 +1304,7 @@ async function editor(cdp) {
     then:
       "(async () => { window.__derived = [];" +
       "  const items = [...document.querySelectorAll('.bp-editor__item')]" +
-      "    .filter((b) => b.querySelector('.bp-editor__item-type')?.textContent.trim() === 'Plateau');" +
+      "    .filter((b) => b.querySelector('.bp-editor__item-type')?.textContent.trim() === 'Target state');" +
       "  for (const item of items) {" +
       "    item.click();" +
       "    await new Promise((r) => setTimeout(r, 200));" +
@@ -1596,12 +1597,12 @@ const main = async () => {
   const landing = await visit(cdp, "/", { evaluate: PROBE, shot: "guest-landing.png" });
   check(
     landing.value.constellationLayers >= 4,
-    "the guest landing legends every populated ArchiMate layer",
+    "the guest landing legends every populated layer",
     `${landing.value.constellationLayers} layers`
   );
   check(
-    landing.value.constellationNodes === 60,
-    "the constellation draws all 60 element types",
+    landing.value.constellationNodes === ELEMENT_TYPE_IDS.length,
+    `the constellation draws all ${ELEMENT_TYPE_IDS.length} element types`,
     `${landing.value.constellationNodes} nodes`
   );
 

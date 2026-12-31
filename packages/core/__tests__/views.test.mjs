@@ -55,24 +55,24 @@ const patterns = parseAbox(
 
 /** A Layer 3 flow, which no committed model has yet. */
 const flow = {
-  projectSlug: "flow",
+  projectSlug: "flowsTo",
   elements: [
-    { id: "customer", type: "BusinessActor", name: "Customer", properties: {} },
-    { id: "agent", type: "ApplicationComponent", name: "Support agent", properties: {} },
-    { id: "crm", type: "ApplicationComponent", name: "CRM", properties: {} },
+    { id: "customer", type: "Actor", name: "Customer", properties: {} },
+    { id: "agent", type: "Container", name: "Support agent", properties: {} },
+    { id: "crm", type: "Container", name: "CRM", properties: {} },
     { id: "raise", type: "BusinessProcess", name: "Raise a request", properties: {} },
     { id: "triage", type: "ApplicationProcess", name: "Triage", properties: {} },
     { id: "record", type: "ApplicationProcess", name: "Record the case", properties: {} },
     { id: "notify", type: "BusinessProcess", name: "Notify the customer", properties: {} },
   ],
   relationships: [
-    { id: "a1", type: "assignment", source: "customer", target: "raise", properties: {} },
-    { id: "a2", type: "assignment", source: "agent", target: "triage", properties: {} },
-    { id: "a3", type: "assignment", source: "crm", target: "record", properties: {} },
-    { id: "a4", type: "assignment", source: "agent", target: "notify", properties: {} },
-    { id: "t1", type: "triggering", source: "raise", target: "triage", properties: {} },
-    { id: "t2", type: "triggering", source: "triage", target: "record", properties: {} },
-    { id: "f1", type: "flow", source: "record", target: "notify", name: "case id", properties: {} },
+    { id: "a1", type: "performs", source: "customer", target: "raise", properties: {} },
+    { id: "a2", type: "performs", source: "agent", target: "triage", properties: {} },
+    { id: "a3", type: "performs", source: "crm", target: "record", properties: {} },
+    { id: "a4", type: "performs", source: "agent", target: "notify", properties: {} },
+    { id: "t1", type: "triggers", source: "raise", target: "triage", properties: {} },
+    { id: "t2", type: "triggers", source: "triage", target: "record", properties: {} },
+    { id: "f1", type: "flowsTo", source: "record", target: "notify", name: "case id", properties: {} },
   ],
 };
 
@@ -99,11 +99,11 @@ test("names containing d2's own delimiters are escaped", () => {
   const model = {
     projectSlug: "x",
     elements: [
-      { id: "a", type: "ApplicationComponent", name: 'The "billing" service: v2 {beta}', properties: {} },
-      { id: "b", type: "Node", name: "host-01.example.com", properties: {} },
+      { id: "a", type: "Container", name: 'The "billing" service: v2 {beta}', properties: {} },
+      { id: "b", type: "DeploymentNode", name: "host-01.example.com", properties: {} },
     ],
     relationships: [
-      { id: "r", type: "serving", source: "b", target: "a", name: "hosts; runs", properties: {} },
+      { id: "r", type: "serves", source: "b", target: "a", name: "hosts; runs", properties: {} },
     ],
   };
   const src = toD2(model);
@@ -157,11 +157,11 @@ test("a model with genuinely no behaviour says so", async () => {
   const structural = {
     projectSlug: "x",
     elements: [
-      { id: "p", type: "Plateau", name: "Target", properties: {} },
+      { id: "p", type: "TargetState", name: "Target", properties: {} },
       { id: "d", type: "Deliverable", name: "Thing", properties: {} },
     ],
     relationships: [
-      { id: "r", type: "realization", source: "d", target: "p", properties: {} },
+      { id: "r", type: "realizes", source: "d", target: "p", properties: {} },
     ],
   };
   const src = toMermaidSequence(structural);
@@ -170,12 +170,12 @@ test("a model with genuinely no behaviour says so", async () => {
 });
 
 test("the roadmap does yield a sequence, because a work package is behaviour", async () => {
-  // ArchiMate classes WorkPackage as InternalBehavior, so the triggering
-  // chain is a legitimate flow. It is not the most useful view of Layer 7 —
+  // bp-core types WorkPackage as a gUFO event (planned work that happens),
+  // so the triggering chain is a legitimate flow. It is not the most useful view of Layer 7 —
   // the Gantt is — but it must be correct rather than empty.
   const src = toMermaidSequence(PLATFORM_ROADMAP);
   assert.equal(await parsesAsMermaid(src), null);
-  assert.match(src, /p_wp1->>p_wp2: triggering/);
+  assert.match(src, /p_wp1->>p_wp2: triggers/);
   // No message repeats the lifeline it points at.
   for (const line of src.split("\n").filter((l) => l.includes(">>"))) {
     const [, target, text] = line.match(/>>(p_\w+): (.*)$/) ?? [];
@@ -203,8 +203,8 @@ test("a cycle does not lose steps or hang", async () => {
       { id: "b", type: "BusinessProcess", name: "B", properties: {} },
     ],
     relationships: [
-      { id: "r1", type: "triggering", source: "a", target: "b", properties: {} },
-      { id: "r2", type: "triggering", source: "b", target: "a", properties: {} },
+      { id: "r1", type: "triggers", source: "a", target: "b", properties: {} },
+      { id: "r2", type: "triggers", source: "b", target: "a", properties: {} },
     ],
   };
   const src = toMermaidSequence(cyclic);
@@ -218,20 +218,20 @@ test("`from` draws only the flow it reaches, not the whole model", async () => {
   const model = {
     projectSlug: "t",
     elements: [
-      { id: "actorA", type: "ApplicationComponent", name: "A", properties: {} },
-      { id: "actorB", type: "ApplicationComponent", name: "B", properties: {} },
+      { id: "actorA", type: "Container", name: "A", properties: {} },
+      { id: "actorB", type: "Container", name: "B", properties: {} },
       { id: "a1", type: "ApplicationProcess", name: "A one", properties: {} },
       { id: "a2", type: "ApplicationProcess", name: "A two", properties: {} },
       { id: "b1", type: "ApplicationProcess", name: "B one", properties: {} },
       { id: "b2", type: "ApplicationProcess", name: "B two", properties: {} },
     ],
     relationships: [
-      { id: "x1", type: "assignment", source: "actorA", target: "a1", properties: {} },
-      { id: "x2", type: "assignment", source: "actorA", target: "a2", properties: {} },
-      { id: "x3", type: "assignment", source: "actorB", target: "b1", properties: {} },
-      { id: "x4", type: "assignment", source: "actorB", target: "b2", properties: {} },
-      { id: "t1", type: "triggering", source: "a1", target: "a2", properties: {} },
-      { id: "t2", type: "triggering", source: "b1", target: "b2", properties: {} },
+      { id: "x1", type: "performs", source: "actorA", target: "a1", properties: {} },
+      { id: "x2", type: "performs", source: "actorA", target: "a2", properties: {} },
+      { id: "x3", type: "performs", source: "actorB", target: "b1", properties: {} },
+      { id: "x4", type: "performs", source: "actorB", target: "b2", properties: {} },
+      { id: "t1", type: "triggers", source: "a1", target: "a2", properties: {} },
+      { id: "t2", type: "triggers", source: "b1", target: "b2", properties: {} },
     ],
   };
 
@@ -248,16 +248,16 @@ test("without `from`, a cycle still leaves nothing undrawn", () => {
   const model = {
     projectSlug: "t",
     elements: [
-      { id: "c", type: "ApplicationComponent", name: "C", properties: {} },
+      { id: "c", type: "Container", name: "C", properties: {} },
       { id: "p1", type: "ApplicationProcess", name: "One", properties: {} },
       { id: "p2", type: "ApplicationProcess", name: "Two", properties: {} },
     ],
     relationships: [
-      { id: "a1", type: "assignment", source: "c", target: "p1", properties: {} },
-      { id: "a2", type: "assignment", source: "c", target: "p2", properties: {} },
+      { id: "a1", type: "performs", source: "c", target: "p1", properties: {} },
+      { id: "a2", type: "performs", source: "c", target: "p2", properties: {} },
       // A cycle: neither step is a root, so the walk finds no entry point.
-      { id: "t1", type: "triggering", source: "p1", target: "p2", properties: {} },
-      { id: "t2", type: "triggering", source: "p2", target: "p1", properties: {} },
+      { id: "t1", type: "triggers", source: "p1", target: "p2", properties: {} },
+      { id: "t2", type: "triggers", source: "p2", target: "p1", properties: {} },
     ],
   };
   const out = toMermaidSequence(model);

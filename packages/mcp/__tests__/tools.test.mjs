@@ -41,7 +41,7 @@ test("metamodel tools need no backend", async () => {
     const args = Object.fromEntries(
       Object.keys(tool.schema).map((k) => [
         k,
-        k === "relationship" ? "realization" : "WorkPackage",
+        k === "relationship" ? "realizes" : "WorkPackage",
       ])
     );
     const out = await tool.run(args);
@@ -51,19 +51,19 @@ test("metamodel tools need no backend", async () => {
 });
 
 test("an agent can discover the element types of a domain", async () => {
-  const layer7 = await parse("archimate_list_element_types", {
+  const layer7 = await parse("metamodel_list_element_types", {
     domain: "implementation",
   });
   assert.deepEqual(
     layer7.map((e) => e.type).sort(),
-    ["Deliverable", "Gap", "ImplementationEvent", "Plateau", "WorkPackage"]
+    ["Deliverable", "Gap", "Milestone", "TargetState", "WorkPackage"]
   );
   // Definitions come through, so the agent can choose rather than guess.
   assert.ok(layer7.every((e) => e.definition.length > 10));
 });
 
 test("an unknown domain is answered, not thrown", async () => {
-  const out = await run("archimate_list_element_types", { domain: "nonsense" });
+  const out = await run("metamodel_list_element_types", { domain: "nonsense" });
   assert.match(out, /Unknown domain/);
   assert.match(out, /implementation/);
 });
@@ -71,92 +71,99 @@ test("an unknown domain is answered, not thrown", async () => {
 test("the specification's non-obvious rules are answerable", async () => {
   // The whole reason this tool exists. Both of these read plausibly; only one
   // is legal, and no amount of guessing gets it right.
-  const wrong = await parse("archimate_check_relationship", {
-    source: "Plateau",
-    relationship: "composition",
+  const wrong = await parse("metamodel_check_relationship", {
+    source: "TargetState",
+    relationship: "triggers",
     target: "Deliverable",
   });
   assert.equal(wrong.allowed, false);
   // ...and it says what to do instead, which is the useful part.
-  assert.ok(wrong.permittedInTheOtherDirection.includes("realization"));
+  assert.ok(wrong.permittedInTheOtherDirection.includes("realizes"));
 
-  const right = await parse("archimate_check_relationship", {
+  const right = await parse("metamodel_check_relationship", {
     source: "Deliverable",
-    relationship: "realization",
-    target: "Plateau",
+    relationship: "realizes",
+    target: "TargetState",
   });
   assert.equal(right.allowed, true);
 });
 
 test("direction is reported distinctly in each direction", async () => {
-  const forward = await parse("archimate_check_relationship", {
+  const forward = await parse("metamodel_check_relationship", {
     source: "WorkPackage",
-    relationship: "realization",
+    relationship: "realizes",
     target: "Deliverable",
   });
-  const backward = await parse("archimate_check_relationship", {
+  const backward = await parse("metamodel_check_relationship", {
     source: "Deliverable",
-    relationship: "realization",
+    relationship: "triggers",
     target: "WorkPackage",
+  });
+  const forwardTrigger = await parse("metamodel_check_relationship", {
+    source: "WorkPackage",
+    relationship: "triggers",
+    target: "Deliverable",
   });
   assert.equal(forward.allowed, true);
   assert.equal(backward.allowed, false);
+  assert.equal(forwardTrigger.allowed, false);
 });
 
 test("a bad type or relationship gets a usable message, not a stack trace", async () => {
-  const a = await run("archimate_check_relationship", {
+  const a = await run("metamodel_check_relationship", {
     source: "Wormhole",
-    relationship: "realization",
+    relationship: "realizes",
     target: "Deliverable",
   });
   assert.match(a, /not an element type/);
 
-  const b = await run("archimate_check_relationship", {
+  const b = await run("metamodel_check_relationship", {
     source: "WorkPackage",
     relationship: "entangles",
     target: "Deliverable",
   });
   assert.match(b, /not a relationship type/);
   // It lists the real ones so the agent can correct itself in one step.
-  assert.match(b, /realization/);
+  assert.match(b, /realizes/);
 });
 
 test("describe_element_type gives the definition and what it connects to", async () => {
-  const wp = await parse("archimate_describe_element_type", {
+  const wp = await parse("metamodel_describe_element_type", {
     type: "WorkPackage",
   });
   assert.equal(wp.domain, "implementation");
   assert.ok(wp.definition.length > 10);
   // The complete list, so the agent never has to guess about a type that fell
   // outside a sample.
-  assert.ok(wp.outgoingRelationships.realization.includes("Deliverable"));
-  assert.ok(!wp.outgoingRelationships.composition?.includes("Plateau"));
+  assert.ok(wp.outgoingRelationships.realizes.includes("Deliverable"));
+  assert.ok(!wp.outgoingRelationships.composedOf?.includes("TargetState"));
 });
 
 test("allowed_targets is filtered to the specification, not to everything", async () => {
-  const { targets } = await parse("archimate_allowed_targets", {
-    source: "WorkPackage",
-    relationship: "realization",
+  const { targets } = await parse("metamodel_allowed_targets", {
+    source: "Container",
+    relationship: "accesses",
   });
-  assert.ok(targets.includes("Deliverable"));
-  assert.ok(targets.length < 60, "not simply every element type");
+  assert.ok(targets.includes("ApplicationInformationObject"));
+  assert.ok(!targets.includes("ApplicationProcess"));
+  assert.ok(targets.length < 20, "not simply every element type");
 });
 
 test("the platform's own conventions are discoverable", async () => {
-  const out = await parse("archimate_describe_conventions", {});
+  const out = await parse("metamodel_describe_conventions", {});
   const keys = out.conventions.map((c) => c.propertyKey);
   for (const k of ["startDate", "endDate", "status", "radarRing", "radarMoved"]) {
     assert.ok(keys.includes(k), `${k} is documented`);
   }
   const ring = out.conventions.find((c) => c.propertyKey === "radarRing");
   assert.deepEqual(ring.permittedValues, ["adopt", "trial", "assess", "hold"]);
-  assert.equal(out.archimateVersion, "3.2");
+  assert.equal(out.languageVersion, "bp-core/0.1");
 });
 
 test("model tools refuse clearly when there is no backend", async () => {
   for (const tool of MODEL_TOOLS) {
     await assert.rejects(
-      () => tool.run({ project: "x", id: "y", source: "a", target: "b", type: "Node", name: "n", relationship: "serving", properties: {} }),
+      () => tool.run({ project: "x", id: "y", source: "a", target: "b", type: "DeploymentNode", name: "n", relationship: "serves", properties: {} }),
       /not connected/,
       `${tool.name} should say it is not connected`
     );
@@ -211,13 +218,13 @@ const sapModel = {
     { id: "ecc", type: "SystemSoftware", name: "SAP ECC 6.0", properties: {} },
     { id: "db2", type: "SystemSoftware", name: "IBM Db2", properties: {} },
     { id: "svc", type: "TechnologyService", name: "ZS2 runtime", properties: {} },
-    { id: "vm1", type: "Node", name: "App server 1", properties: {} },
+    { id: "vm1", type: "DeploymentNode", name: "App server 1", properties: {} },
     { id: "goal", type: "Goal", name: "Reduce cost", properties: {} },
     { id: "wp", type: "WorkPackage", name: "Phase A", properties: {} },
   ],
   relationships: [
-    { id: "a", type: "assignment", source: "vm1", target: "svc", properties: {} },
-    { id: "b", type: "association", source: "ecc", target: "db2", properties: {} },
+    { id: "a", type: "performs", source: "vm1", target: "svc", properties: {} },
+    { id: "b", type: "relatesTo", source: "ecc", target: "db2", properties: {} },
   ],
 };
 
@@ -235,7 +242,7 @@ test("the scaffold description is drawn from what a solution diagram shows", () 
 
 test("it carries relationships, so the ranking sees structure and not only nouns", () => {
   const out = describeForScaffold(sapModel);
-  assert.match(out, /App server 1 assignment ZS2 runtime/);
+  assert.match(out, /App server 1 performs ZS2 runtime/);
 });
 
 test("the limit is honoured, so a large model does not become a wall of nouns", () => {

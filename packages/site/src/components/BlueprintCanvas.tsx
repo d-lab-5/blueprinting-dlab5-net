@@ -105,7 +105,7 @@ export function BlueprintCanvas({ model }: { model: AbModel }) {
             className="bp-canvas__svg"
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             role="group"
-            aria-label="The model, by ArchiMate layer"
+            aria-label="The model, by layer"
           >
             {layout.bands.map((band) => (
               <g key={band.group}>

@@ -52,7 +52,7 @@ test("mermaid accepts a model with no dates at all", async () => {
       { id: "c", type: "WorkPackage", name: "Orphan", properties: {} },
     ],
     relationships: [
-      { id: "r", type: "triggering", source: "a", target: "b", properties: {} },
+      { id: "r", type: "triggers", source: "a", target: "b", properties: {} },
     ],
   };
   const error = await parses(toMermaidGantt(model));
@@ -129,7 +129,7 @@ test("status drives the bar, and events become milestones", () => {
       { id: "b", type: "WorkPackage", name: "Running", properties: { startDate: "2026-01-05", status: "in-progress" } },
       { id: "c", type: "WorkPackage", name: "Later", properties: { status: "planned" } },
       { id: "d", type: "WorkPackage", name: "Wobbling", properties: { startDate: "2026-01-05", status: "at-risk" } },
-      { id: "e", type: "ImplementationEvent", name: "Go live", properties: { startDate: "2026-01-06", status: "done" } },
+      { id: "e", type: "Milestone", name: "Go live", properties: { startDate: "2026-01-06", status: "done" } },
     ],
     relationships: [],
   });
@@ -182,7 +182,7 @@ test("on the same day, work comes before the milestone it produced", () => {
     projectSlug: "x",
     elements: [
       { id: "wp", type: "WorkPackage", name: "The work", properties: { startDate: "2026-01-01", endDate: "2026-01-02" } },
-      { id: "ev", type: "ImplementationEvent", name: "The milestone", properties: { startDate: "2026-01-01" } },
+      { id: "ev", type: "Milestone", name: "The milestone", properties: { startDate: "2026-01-01" } },
     ],
     relationships: [],
   });
@@ -197,7 +197,7 @@ test("a sub work package inherits its parent's plateau", () => {
   const out = toMermaidGantt({
     projectSlug: "x",
     elements: [
-      { id: "p", type: "Plateau", name: "Target", properties: { startDate: "2026-01-01" } },
+      { id: "p", type: "TargetState", name: "Target", properties: { startDate: "2026-01-01" } },
       { id: "wp", type: "WorkPackage", name: "Parent", properties: { startDate: "2026-01-01" } },
       { id: "d", type: "Deliverable", name: "Thing", properties: {} },
       { id: "sub1", type: "WorkPackage", name: "Child one", properties: { startDate: "2026-01-02" } },
@@ -205,11 +205,11 @@ test("a sub work package inherits its parent's plateau", () => {
       { id: "deep", type: "WorkPackage", name: "Grandchild", properties: { startDate: "2026-01-04" } },
     ],
     relationships: [
-      { id: "r1", type: "realization", source: "wp", target: "d", properties: {} },
-      { id: "r2", type: "realization", source: "d", target: "p", properties: {} },
-      { id: "r3", type: "composition", source: "wp", target: "sub1", properties: {} },
-      { id: "r4", type: "composition", source: "wp", target: "sub2", properties: {} },
-      { id: "r5", type: "composition", source: "sub2", target: "deep", properties: {} },
+      { id: "r1", type: "realizes", source: "wp", target: "d", properties: {} },
+      { id: "r2", type: "realizes", source: "d", target: "p", properties: {} },
+      { id: "r3", type: "composedOf", source: "wp", target: "sub1", properties: {} },
+      { id: "r4", type: "composedOf", source: "wp", target: "sub2", properties: {} },
+      { id: "r5", type: "composedOf", source: "sub2", target: "deep", properties: {} },
     ],
   });
   assert.ok(!out.includes("section Unscheduled"), "nothing should be unscheduled");
@@ -250,7 +250,7 @@ test("a same-day ImplementationEvent stays a zero-duration milestone", () => {
     elements: [
       {
         id: "ev",
-        type: "ImplementationEvent",
+        type: "Milestone",
         name: "Cutover",
         properties: { startDate: "2026-08-24", endDate: "2026-08-24" },
       },

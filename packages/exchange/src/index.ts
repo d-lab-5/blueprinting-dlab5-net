@@ -1,5 +1,7 @@
 export { fromOpenExchange, toOpenExchange } from "./oef.js";
 export type { OefImportResult, OefOptions } from "./oef.js";
+// The ArchiMate ↔ bp-core mapping and the migration live in core, because the
+// Turtle reader needs them; re-exported here as the adapter's public face.
 export {
   ARCHIMATE_TO_BP_CORE,
   ARCHIMATE_RELATIONSHIP_TO_BP_CORE,
@@ -10,11 +12,9 @@ export {
   archimateTypeFor,
   bpCorePropertyFor,
   bpCoreTypeFor,
-} from "./archimate/bp-core-mapping.js";
-export type { BpCoreType, Realm } from "./archimate/bp-core-mapping.js";
-export {
+  kindForArchimate,
   BP_CORE_LANGUAGE_VERSION,
   MigrationError,
   migrateArchimateTurtle,
-} from "./archimate/migrate.js";
-export type { MigrationReport, MigrationResult } from "./archimate/migrate.js";
+} from "@dlab5/blueprint-core";
+export type { BpCoreType, Realm, MigrationReport, MigrationResult } from "@dlab5/blueprint-core";

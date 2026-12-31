@@ -1,11 +1,11 @@
 // GENERATED FILE — DO NOT EDIT.
 //
-// Produced by scripts/gen-metamodel.mjs from the ontology pinned at
-// a0f6e86bf6f211ab07d712ff16c8c8adb9471dd4. To change anything here, change the ontology pin or the
-// generator and run `npm run gen:metamodel`.
+// Produced by scripts/gen-metamodel.mjs from ontology/core/ (bp-core
+// 0.1.0). To change anything here, change the ontology, its shapes or
+// the overlay, and run `npm run gen:metamodel`.
 
 export interface RelationshipType {
-  /** lowerCamelCase local name, e.g. "realization". */
+  /** The bp-core property's local name, e.g. "realizes". */
   readonly id: string;
   readonly label: string;
   readonly comment: string;
@@ -13,90 +13,87 @@ export interface RelationshipType {
 }
 
 export const RELATIONSHIPS = {
-  access: {
-    id: "access",
-    label: "access",
-    comment: "Models access of behavior elements to passive structure elements.",
-    iri: "https://purl.org/archimate#access",
+  accesses: {
+    id: "accesses",
+    label: "accesses",
+    comment: "Behaviour or an active element reads or writes the object, which is information.",
+    iri: "https://blueprinting.dlab5.net/ns#accesses",
   },
-  aggregation: {
-    id: "aggregation",
-    label: "aggregation",
-    comment: "Models a whole-part relationship where parts can exist independently.",
-    iri: "https://purl.org/archimate#aggregation",
+  aggregates: {
+    id: "aggregates",
+    label: "aggregates",
+    comment: "The subject collects the object, which can also exist on its own or belong to other collections.",
+    iri: "https://blueprinting.dlab5.net/ns#aggregates",
   },
-  assignment: {
-    id: "assignment",
-    label: "assignment",
-    comment: "Links active structure elements with behavior that they perform or roles they fulfill.",
-    iri: "https://purl.org/archimate#assignment",
+  composedOf: {
+    id: "composedOf",
+    label: "composed of",
+    comment: "The object is a part of the subject and does not exist apart from it.",
+    iri: "https://blueprinting.dlab5.net/ns#composedOf",
   },
-  association: {
-    id: "association",
-    label: "association",
-    comment: "Models a relationship not covered by other specific relationship types.",
-    iri: "https://purl.org/archimate#association",
+  flowsTo: {
+    id: "flowsTo",
+    label: "flows to",
+    comment: "Something (information, goods, money) passes from the subject to the object.",
+    iri: "https://blueprinting.dlab5.net/ns#flowsTo",
   },
-  composition: {
-    id: "composition",
-    label: "composition",
-    comment: "Models a whole-part relationship where parts cannot exist without the whole.",
-    iri: "https://purl.org/archimate#composition",
+  influences: {
+    id: "influences",
+    label: "influences",
+    comment: "The subject pushes the object in some direction, positively or negatively, without fully determining it.",
+    iri: "https://blueprinting.dlab5.net/ns#influences",
   },
-  flow: {
-    id: "flow",
-    label: "flow",
-    comment: "Models transfer of information, materials, or energy between behavior elements.",
-    iri: "https://purl.org/archimate#flow",
+  performs: {
+    id: "performs",
+    label: "performs",
+    comment: "The subject is the active element that carries out, takes on or hosts the object: an actor takes a role, a container runs a function, a node hosts an artifact.",
+    iri: "https://blueprinting.dlab5.net/ns#performs",
   },
-  influence: {
-    id: "influence",
-    label: "influence",
-    comment: "Models how one element influences another element.",
-    iri: "https://purl.org/archimate#influence",
+  realizes: {
+    id: "realizes",
+    label: "realizes",
+    comment: "The subject is a more concrete thing that makes the object real: code realises a service, a work package realises a deliverable, a deliverable realises a requirement.",
+    iri: "https://blueprinting.dlab5.net/ns#realizes",
   },
-  realization: {
-    id: "realization",
-    label: "realization",
-    comment: "Indicates that an entity realizes or implements another entity.",
-    iri: "https://purl.org/archimate#realization",
+  relatesTo: {
+    id: "relatesTo",
+    label: "relates to",
+    comment: "Some unnamed relationship holds. The weakest statement the language allows, for when nothing more specific is known yet.",
+    iri: "https://blueprinting.dlab5.net/ns#relatesTo",
   },
-  serving: {
-    id: "serving",
-    label: "serving",
-    comment: "Models that an element provides functionality to another element.",
-    iri: "https://purl.org/archimate#serving",
+  serves: {
+    id: "serves",
+    label: "serves",
+    comment: "The subject offers something the object uses. C4's \"uses\", read in the other direction.",
+    iri: "https://blueprinting.dlab5.net/ns#serves",
   },
-  specialization: {
-    id: "specialization",
-    label: "Specialization",
-    comment: "Instance-level ArchiMate relationship: an element is a particular kind of another element of the same type (spec Section 5.4). For class-level profile declarations, use archimate:profileSpecialization instead.",
-    iri: "https://purl.org/archimate#specialization",
+  specializes: {
+    id: "specializes",
+    label: "specializes",
+    comment: "The subject is a particular kind of the object, of the same class.",
+    iri: "https://blueprinting.dlab5.net/ns#specializes",
   },
-  triggering: {
-    id: "triggering",
-    label: "triggering",
-    comment: "Models temporal or causal relationships where one behavior triggers another.",
-    iri: "https://purl.org/archimate#triggering",
+  triggers: {
+    id: "triggers",
+    label: "triggers",
+    comment: "The object starts because the subject happened or finished. Order in time, with cause.",
+    iri: "https://blueprinting.dlab5.net/ns#triggers",
   },
 } as const satisfies Record<string, RelationshipType>;
 
 export type RelationshipTypeId = keyof typeof RELATIONSHIPS;
 
-/**
- * The single-letter codes used by the matrix. Uppercase means the relationship
- * is direct; lowercase means it is derived.
- */
+/** The single-letter codes the matrix uses. */
 export const LETTER_TO_RELATIONSHIP: Record<string, RelationshipTypeId> = {
-  "a": "access",
-  "c": "composition",
-  "f": "flow",
-  "g": "aggregation",
-  "i": "assignment",
-  "n": "influence",
-  "o": "association",
-  "r": "realization",
-  "s": "specialization",
-  "t": "triggering",
-  "v": "serving"
+  "a": "accesses",
+  "c": "composedOf",
+  "f": "flowsTo",
+  "g": "aggregates",
+  "i": "performs",
+  "n": "influences",
+  "o": "relatesTo",
+  "r": "realizes",
+  "s": "specializes",
+  "t": "triggers",
+  "v": "serves"
 };

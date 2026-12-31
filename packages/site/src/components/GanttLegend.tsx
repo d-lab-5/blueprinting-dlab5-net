@@ -56,7 +56,7 @@ const ENTRIES: Entry[] = [
   {
     key: "milestone",
     label: "Milestone",
-    meaning: "an Implementation Event — a moment, not a duration",
+    meaning: "a Milestone — a moment, not a duration",
     fill: token(GANTT_TOKENS.milestone),
     milestone: true,
   },
@@ -69,8 +69,8 @@ function present(model: AbModel): Entry[] {
   let hasPlain = false;
 
   for (const el of model.elements) {
-    if (el.type === "ImplementationEvent") hasMilestone = true;
-    if (el.type !== "WorkPackage" && el.type !== "ImplementationEvent") continue;
+    if (el.type === "Milestone") hasMilestone = true;
+    if (el.type !== "WorkPackage" && el.type !== "Milestone") continue;
     const status = el.properties.status;
     if (status === "done" || status === "closed") statuses.add("done");
     else if (status === "in-progress" || status === "active") statuses.add("active");
@@ -111,8 +111,8 @@ export function GanttLegend({ model }: { model: AbModel }) {
         ))}
       </ul>
       <p className="bp-legend__note">
-        Sections are <strong>Plateaus</strong> — the architectural states the
-        work brings about. A work package sits in the plateau its deliverable
+        Sections are <strong>Target States</strong> — the architectural states the
+        work brings about. A work package sits in the target state its deliverable
         realizes, or the one it inherits from its parent or predecessor. Bars
         without dates are placed <code>after</code> whatever triggers them.
       </p>

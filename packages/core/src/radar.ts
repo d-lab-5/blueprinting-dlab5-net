@@ -118,7 +118,7 @@ export function toRadar(model: AbModel): RadarQuadrant[] {
   const quadrants = new Map<string, RadarQuadrant>();
 
   for (const rel of model.relationships) {
-    if (rel.type !== "aggregation") continue;
+    if (rel.type !== "aggregates") continue;
     const grouping = byId.get(rel.source);
     const member = byId.get(rel.target);
     if (grouping?.type !== "Grouping" || !member) continue;
@@ -177,7 +177,7 @@ export function validateRadar(model: AbModel): RadarFinding[] {
 
   const aggregated = new Set<string>();
   for (const rel of model.relationships) {
-    if (rel.type !== "aggregation") continue;
+    if (rel.type !== "aggregates") continue;
     if (byId.get(rel.source)?.type === "Grouping") aggregated.add(rel.target);
   }
 
@@ -230,5 +230,5 @@ export function validateRadar(model: AbModel): RadarFinding[] {
  * ontology cannot leave this convention quietly illegal.
  */
 export function canBeRadarEntry(type: ElementTypeId): boolean {
-  return isAllowed("Grouping", "aggregation", type);
+  return isAllowed("Grouping", "aggregates", type);
 }

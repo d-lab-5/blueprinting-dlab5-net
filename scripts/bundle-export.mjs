@@ -220,7 +220,7 @@ try {
   console.log(`bundled ${slug} -> ${out}`);
   console.log(
     `  ${model.elements.length} elements, ${model.relationships.length} relationships, ` +
-      `ArchiMate ${model.languageVersion}`
+      `${model.languageVersion}`
   );
   console.log(`  name "${row.name}"`);
   console.log(`  group ${row.group} and membership are NOT in the bundle (ADR-0010)`);

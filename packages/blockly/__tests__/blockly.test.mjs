@@ -63,13 +63,13 @@ test("scheduling fields appear only on element types that carry a schedule", () 
       .map((a) => a.name);
   };
   assert.ok(fieldNames("WorkPackage").includes("startDate"));
-  assert.ok(fieldNames("Plateau").includes("status"));
+  assert.ok(fieldNames("TargetState").includes("status"));
   // A business actor has no schedule; offering it dates would be noise.
-  assert.ok(!fieldNames("BusinessActor").includes("startDate"));
+  assert.ok(!fieldNames("Actor").includes("startDate"));
 });
 
 test("radar fields appear, and their values come from the ontology", () => {
-  const def = blocks.find((b) => b.type === elementBlockType("ApplicationComponent"));
+  const def = blocks.find((b) => b.type === elementBlockType("Container"));
   const args = Object.keys(def)
     .filter((k) => k.startsWith("args"))
     .flatMap((k) => def[k]);
@@ -91,11 +91,11 @@ test("the toolbox has a category per domain, in specification order", () => {
     "Application",
     "Technology",
     "Physical",
-    "Implementation & Migration",
-    "Common",
+    "Change",
+    "Composite",
     "Relationships",
   ]);
-  const impl = toolbox.contents.find((c) => c.name === "Implementation & Migration");
+  const impl = toolbox.contents.find((c) => c.name === "Change");
   assert.equal(impl.contents.length, 5);
 });
 
@@ -103,7 +103,7 @@ test("a toolbox can be narrowed to one domain", () => {
   const toolbox = generateToolbox(["implementation"]);
   assert.deepEqual(
     toolbox.contents.map((c) => c.name),
-    ["Implementation & Migration", "Relationships"]
+    ["Change", "Relationships"]
   );
 });
 
@@ -113,16 +113,22 @@ test("a relationship block only offers targets ArchiMate permits", () => {
   // realization may reach a Deliverable; it may not reach a Junction-like or
   // any type nothing can realize. variableTypes is what Blockly filters the
   // variable dropdown by, so this is the mechanism, not a description of one.
-  const def = blocks.find((b) => b.type === relationshipBlockType("realization"));
+  const def = blocks.find((b) => b.type === relationshipBlockType("realizes"));
   const permitted = new Set(def.args0[0].variableTypes);
 
   assert.ok(permitted.has("Deliverable"));
-  assert.ok(permitted.has("Plateau"));
+  assert.ok(permitted.has("TargetState"));
+
+  // A grouping may connect to anything, so it is not counted as a source:
+  // counted, it would make every target reachable and the check vacuous.
+  const sources = Object.keys(ELEMENTS).filter(
+    (s) => !Object.keys(ELEMENTS).every((t) => isAllowed(s, "accesses", t) && isAllowed(s, "influences", t))
+  );
 
   // Every type it offers must be a legal target of realization from something.
   for (const target of permitted) {
-    const reachable = Object.keys(ELEMENTS).some((source) =>
-      isAllowed(source, "realization", target)
+    const reachable = sources.some((source) =>
+      isAllowed(source, "realizes", target)
     );
     assert.ok(reachable, `${target} is offered but nothing may realize it`);
   }
@@ -130,8 +136,8 @@ test("a relationship block only offers targets ArchiMate permits", () => {
   // And every legal target must be offered, or the palette would be lying by
   // omission.
   for (const target of Object.keys(ELEMENTS)) {
-    const reachable = Object.keys(ELEMENTS).some((source) =>
-      isAllowed(source, "realization", target)
+    const reachable = sources.some((source) =>
+      isAllowed(source, "realizes", target)
     );
     if (reachable) assert.ok(permitted.has(target), `${target} is missing`);
   }
@@ -139,13 +145,12 @@ test("a relationship block only offers targets ArchiMate permits", () => {
 
 test("Blockly refuses a variable of the wrong type in a relationship field", () => {
   const ws = new Blockly.Workspace();
-  const rel = ws.newBlock(relationshipBlockType("access"));
+  const rel = ws.newBlock(relationshipBlockType("accesses"));
   const field = rel.getField("TARGET");
   const permitted = field.getVariableTypes();
 
-  // access reaches passive structure. A Plateau is passive structure and is
-  // permitted; a Gap is too. Something behavioural is not.
-  assert.ok(permitted.includes("DataObject"));
+  // accesses reaches information. Something behavioural is not information.
+  assert.ok(permitted.includes("ApplicationInformationObject"));
   assert.ok(!permitted.includes("BusinessProcess"));
 });
 
@@ -225,7 +230,7 @@ test("a relationship the specification forbids is dropped and reported", () => {
           inputs: {
             relationships: {
               block: {
-                type: relationshipBlockType("realization"),
+                type: relationshipBlockType("triggers"),
                 id: "bad",
                 fields: { TARGET: { id: "w1" } },
               },
@@ -254,7 +259,7 @@ test("an unknown block type is reported rather than crashing", () => {
   };
   const { model, warnings } = workspaceToAbox(state, "x");
   assert.equal(model.elements.length, 0);
-  assert.ok(warnings.some((w) => /not an ArchiMate element type/.test(w)));
+  assert.ok(warnings.some((w) => /not an element type/.test(w)));
 });
 
 test("a property the block set does not model still survives the round trip", () => {
