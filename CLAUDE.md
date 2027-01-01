@@ -29,8 +29,8 @@ packages/metamodel/  bp-core as TypeScript. Generated from ontology/core; ADR-00
 packages/core/    ABox model, Turtle I/O, validation. Pure TS, no React, no AWS.
 packages/site/    The Gatsby 5 app (@dlab5/blueprint-site).
 ontology/core/    bp-core: the platform's own language and its SHACL shapes. ADR-0016.
-ontology/operating-model/  The core: outcomes, accountability, limits. Not used by
-                  the app yet. ADR-0017; METHOD.md says how an ontology is built.
+ontology/operating-model/  The core: outcomes, accountability, limits. Enforced by
+                  the portfolioStore function; no page yet. ADR-0017; METHOD.md says how an ontology is built.
 ontology/         Pinned Apache-2.0 copy of the ArchiMate OWL/SHACL ontology,
                   now used only by the ArchiMate adapter and verify:bp-core.
 docs/adr/         Architecture Decision Records. Read these first.
@@ -55,6 +55,9 @@ npm test                            # metamodel assertions
 npm run gen:metamodel               # regenerate from ontology/core/ and the overlay
 npm run verify:bp-core              # shapes vs committed models, the ArchiMate matrix and the generated one
 npm run verify:operating-model       # the core ontology: rules, wrong examples, ten questions
+npm run gen:portfolio-rules          # copy those rules into the save function; after any change
+npm run verify:portfolio-rules       # the save function agrees with pySHACL, offline
+npm run verify:portfolio             # access and refusals, live; personal sandbox ONLY
 npm run migrate:bp-core -- --bundle <dir> [--dry-run]   # ArchiMate 3.2 bundle → bp-core
 
 BP_USER=… BP_PASSWORD=… npm run verify:auth          # ADR-0002 invariants, live

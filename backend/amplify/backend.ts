@@ -1,6 +1,6 @@
 import { defineBackend } from "@aws-amplify/backend";
 import { RemovalPolicy, Stack } from "aws-cdk-lib";
-import { CfnUserPoolClient } from "aws-cdk-lib/aws-cognito";
+import { CfnUserPoolClient, CfnUserPoolGroup } from "aws-cdk-lib/aws-cognito";
 import {
   AttributeType,
   BillingMode,
@@ -16,6 +16,9 @@ import { projectRename } from "./functions/projectRename/resource";
 import { documentStore } from "./functions/documentStore/resource";
 import { documentDelete } from "./functions/documentDelete/resource";
 import { apiKeyAdmin } from "./functions/apiKeyAdmin/resource";
+import { portfolioGrant } from "./functions/portfolioGrant/resource";
+import { portfolioStore } from "./functions/portfolioStore/resource";
+import { PORTFOLIO_GROUP } from "./functions/shared/claims";
 import { sharedFiles } from "./functions/sharedFiles/resource";
 import { createAuthChallenge } from "./auth/triggers/createAuthChallenge.resource";
 import { defineAuthChallenge } from "./auth/triggers/defineAuthChallenge.resource";
@@ -33,6 +36,8 @@ const backend = defineBackend({
   documentDelete,
   sharedFiles,
   apiKeyAdmin,
+  portfolioStore,
+  portfolioGrant,
   // Registered here as well as in defineAuth's `triggers`. It is the same
   // factory instance, so no second function is created — this is only how a
   // trigger's lambda becomes reachable for an IAM grant and an env var.
@@ -410,6 +415,51 @@ keyAdminLambda.addToRolePolicy(
 );
 backend.apiKeyAdmin.addEnvironment("API_KEY_TABLE_NAME", apiKeyTable.tableName);
 
+/* ------------------------------------------------------------------------ *
+ * The portfolio graph (ADR-0017).
+ *
+ * Its own prefix, outside projects/, which bp-admins can reach directly and
+ * modelStorageProxy by a key written in a Project row. Nothing else in this
+ * file grants anything on portfolio/.
+ * ------------------------------------------------------------------------ */
+
+const portfolioLambda = backend.portfolioStore.resources.lambda;
+portfolioLambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: ["s3:GetObject", "s3:PutObject"],
+    resources: [`${bucket.bucketArn}/portfolio/*`],
+  })
+);
+// Without it a missing object reads as forbidden; see modelStorageProxy.
+portfolioLambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: ["s3:ListBucket"],
+    resources: [bucket.bucketArn],
+    conditions: { StringLike: { "s3:prefix": ["portfolio/*"] } },
+  })
+);
+// Reads a grant; only portfolioGrant can write one.
+portfolioLambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: ["dynamodb:GetItem"],
+    resources: [apiKeyTable.tableArn],
+  })
+);
+backend.portfolioStore.addEnvironment("MODEL_BUCKET_NAME", bucket.bucketName);
+backend.portfolioStore.addEnvironment("API_KEY_TABLE_NAME", apiKeyTable.tableName);
+
+backend.portfolioGrant.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: ["dynamodb:UpdateItem"],
+    resources: [apiKeyTable.tableArn],
+  })
+);
+backend.portfolioGrant.addEnvironment("API_KEY_TABLE_NAME", apiKeyTable.tableName);
+
 /*
  * Two app clients, one per scope.
  *
@@ -423,6 +473,15 @@ backend.apiKeyAdmin.addEnvironment("API_KEY_TABLE_NAME", apiKeyTable.tableName);
  * password, so a leaked client id grants nothing on its own.
  */
 const userPool = backend.auth.resources.userPool;
+
+// Not in defineAuth's `groups`: that would attach an IAM role to the group, and
+// a member signed in with it would lose what every signed-in user may read.
+// People are added by hand; no function here can do it.
+new CfnUserPoolGroup(Stack.of(userPool), "PortfolioManagers", {
+  userPoolId: userPool.userPoolId,
+  groupName: PORTFOLIO_GROUP,
+  description: "Management team: may open the portfolio graph (ADR-0017)",
+});
 
 const apiKeyClientRead = new CfnUserPoolClient(
   Stack.of(userPool),

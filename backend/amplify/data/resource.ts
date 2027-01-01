@@ -5,6 +5,8 @@ import { projectRename } from "../functions/projectRename/resource";
 import { documentStore } from "../functions/documentStore/resource";
 import { documentDelete } from "../functions/documentDelete/resource";
 import { apiKeyAdmin } from "../functions/apiKeyAdmin/resource";
+import { portfolioGrant } from "../functions/portfolioGrant/resource";
+import { portfolioStore } from "../functions/portfolioStore/resource";
 import { sharedFiles } from "../functions/sharedFiles/resource";
 
 /**
@@ -365,6 +367,8 @@ const schema = a.schema({
     expiresAt: a.string().required(),
     lastUsedAt: a.string(),
     revokedAt: a.string(),
+    /** "read" or "write" when the management team granted it, else absent. */
+    portfolioAccess: a.string(),
     secret: a.string(),
   }),
 
@@ -412,6 +416,57 @@ const schema = a.schema({
     .returns(a.ref("ModelAccess"))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(modelStorageProxy)),
+
+  /* -- the portfolio graph (ADR-0017) ------------------------------------- */
+
+  PortfolioAccess: a.customType({
+    /** Pre-signed GET, valid for a minute. Only on reads. */
+    url: a.string(),
+    etag: a.string(),
+    exists: a.boolean().required(),
+    /** Rules that were not broken but are worth a look. Only on writes. */
+    warnings: a.string().array(),
+  }),
+
+  /**
+   * The outcome tree across all products. `allow.authenticated()` is not the
+   * access check: the function admits the management team, and an agent only
+   * if it presents a key they granted.
+   */
+  requestPortfolioReadUrl: a
+    .mutation()
+    .arguments({ agentKey: a.string() })
+    .returns(a.ref("PortfolioAccess"))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(portfolioStore)),
+
+  /** Refuses a graph that breaks a rule, whoever sends it. */
+  savePortfolio: a
+    .mutation()
+    .arguments({
+      turtle: a.string().required(),
+      etag: a.string(),
+      expectAbsent: a.boolean(),
+      agentKey: a.string(),
+    })
+    .returns(a.ref("PortfolioAccess"))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(portfolioStore)),
+
+  PortfolioGrant: a.customType({
+    keyId: a.string().required(),
+    /** The name its owner gave the key: which agent this is. */
+    name: a.string().required(),
+    access: a.string().required(),
+  }),
+
+  /** `access` is read, write or none. Management team only, never a key. */
+  grantPortfolioAccess: a
+    .mutation()
+    .arguments({ keyId: a.string().required(), access: a.string().required() })
+    .returns(a.ref("PortfolioGrant"))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(portfolioGrant)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

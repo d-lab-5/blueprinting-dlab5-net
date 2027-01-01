@@ -33,7 +33,7 @@ DELETE DATA { ex:n013 om:focus om:Incubation }
 #! A value stream depends on value streams, nothing else.
 INSERT DATA { ex:n012 om:dependsOn ex:n020 }
 
-#! A value stream must not be its own ancestor.
+#! The parents of a value stream must lead up to the root, never in a circle.
 DELETE DATA { ex:n012 om:parent ex:n010 . ex:n013 om:parent ex:n010 } ;
 INSERT DATA { ex:n012 om:parent ex:n013 . ex:n013 om:parent ex:n012 }
 
@@ -224,5 +224,14 @@ INSERT DATA { ex:n083 a ex:SpecialTeam }
 INSERT DATA { ex:n004 a prov:Person }
 
 #! A tree has exactly one value stream without a parent.
-#! A value stream must not be its own ancestor.
+#! The parents of a value stream must lead up to the root, never in a circle.
 INSERT DATA { ex:n010 om:parent ex:n013 }
+
+#! A graph describes things; it does not define new kinds of things.
+#! A member is one person or one software agent.
+#! A method record says who did the step.
+#! A wait is for one person or software agent.
+INSERT DATA { prov:SoftwareAgent rdfs:subClassOf prov:Person }
+
+#! Only terms that this version defines may be used.
+INSERT DATA { ex:n012 <https://blueprinting.dlab5.net/ns/om#acountable> ex:n002 }
