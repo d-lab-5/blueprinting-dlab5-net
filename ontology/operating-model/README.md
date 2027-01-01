@@ -20,6 +20,9 @@ npm run setup:python             # once
 npm run verify:operating-model   # everything above, offline
 ```
 
+The ontology and its shapes are **CC-BY-4.0** (see `LICENSE` here); the scripts
+that read them are GPL-3.0-or-later like the repository.
+
 ## Words that are easy to confuse
 
 - **Outcome loop** is the standing cycle of a value stream. A piece of delivery

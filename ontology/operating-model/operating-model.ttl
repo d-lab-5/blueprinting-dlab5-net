@@ -33,6 +33,7 @@
     a owl:Ontology ;
     dcterms:title "Operating model: the core of Blueprinting"@en ;
     dcterms:description "Outcomes, accountability, limits and the building of ontologies, for teams of people and software agents."@en ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "0.1.0" ;
     om:languageVersion "om/0.1" .
 

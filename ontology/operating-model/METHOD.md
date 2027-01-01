@@ -30,6 +30,6 @@ software agent may do a step; only a person decides.
 | Rules | `operating-model-shapes.ttl` |
 | Example | `example/garden-network.ttl` |
 | Test | `npm run verify:operating-model` |
-| *Approval* | **Open** |
+| *Approval* | Approved by the owner on 2027-01-01, before any use |
 | Release | Open |
 | Learn | Open |

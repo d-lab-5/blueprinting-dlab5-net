@@ -1,4 +1,5 @@
 @prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix om:   <https://blueprinting.dlab5.net/ns/om#> .
 @prefix org:  <http://www.w3.org/ns/org#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
@@ -23,6 +24,7 @@
 <https://blueprinting.dlab5.net/ns/om-shapes>
     a owl:Ontology ;
     rdfs:label "Operating model shapes"@en ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "0.1.0" .
 
 # § Building blocks (no target of their own)

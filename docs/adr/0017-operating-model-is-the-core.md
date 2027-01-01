@@ -1,6 +1,6 @@
 # ADR-0017 — The operating model is the core, and only management sees all of it
 
-- Status: decisions 1 and 2 accepted; decisions 3 to 5 proposed, awaiting the owner
+- Status: accepted
 - Date: 2026-12-31, extended 2027-01-01
 - Amends: ADR-0016 (bp-core becomes the architecture module)
 
@@ -52,6 +52,7 @@ wrapped public terms in classes of its own; the core does not.
 
 **5. The ontology is `ontology/operating-model/`.** It has its own shapes file,
 because the metamodel generator reads bp-core's shapes in one fixed form. It is
+licensed CC-BY-4.0 like bp-core, so a domain can use it freely. It is
 accepted by ten questions with expected answers, and by wrong examples, at
 least one for every rule. `npm run verify:operating-model` runs them all.
 
@@ -124,9 +125,6 @@ value stream needs a term in bp-core, and a reader for it first.
 
 ## Still open
 
-- Approval of decisions 3 to 5 and of the ontology itself.
-- The licence of the new ontology. Until decided it is GPL-3.0-or-later like
-  the repository; bp-core is CC-BY-4.0.
 - Where a grant is recorded, and whether it expires.
 - Whether product members see their own branch of the tree. Until that is
   decided, they see none of it.

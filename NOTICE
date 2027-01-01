@@ -61,8 +61,8 @@ GPL so that blueprints written in its terms carry no copyleft; terms in
 `ontology/core/LICENSE`. It references gUFO, PROV-O, ORG, SKOS, DCAT and Dublin
 Core by IRI and includes none of them.
 
-`ontology/operating-model/` (ADR-0017) is also our own, under the repository's
-licence. `public-terms.json` there lists the term names of PROV-O, ORG, SKOS,
+`ontology/operating-model/` (ADR-0017) is also our own; its two Turtle files at
+the top level are CC-BY-4.0 too, terms in `LICENSE` there. `public-terms.json` there lists the term names of PROV-O, ORG, SKOS,
 DCAT and Dublin Core with their sources; no definition is copied.
 
 ---
