@@ -1,0 +1,13 @@
+# Which objective and key result does each output serve, and which outputs serve none?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?output ?keyResult ?objective WHERE {
+  ?o a om:Output ; rdfs:label ?output .
+  OPTIONAL { ?o om:serves ?k . ?k rdfs:label ?keyResult ; om:keyResultOf/rdfs:label ?objective }
+} ORDER BY ?output ?keyResult

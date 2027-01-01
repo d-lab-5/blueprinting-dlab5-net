@@ -1,0 +1,25 @@
+# Which key results have no baseline, or no measurement in this cycle?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?keyResult ?missing WHERE {
+  {
+    ?k a om:KeyResult ; rdfs:label ?keyResult .
+    FILTER NOT EXISTS { ?k om:baseline ?b } BIND("baseline" AS ?missing)
+  } UNION {
+    ?k a om:KeyResult ; rdfs:label ?keyResult .
+    ?c a om:Cycle ; om:firstDay ?first ; om:lastDay ?last .
+    FILTER(?first <= "TODAY"^^xsd:date && ?last >= "TODAY"^^xsd:date)
+    BIND("measurement in this cycle" AS ?missing)
+    FILTER NOT EXISTS {
+      ?m om:measures ?k ; prov:generatedAtTime ?t .
+      # ISO days compare correctly as text, and not every engine casts to a date.
+      FILTER(SUBSTR(STR(?t), 1, 10) >= STR(?first) && SUBSTR(STR(?t), 1, 10) <= STR(?last))
+    }
+  }
+} ORDER BY ?keyResult ?missing

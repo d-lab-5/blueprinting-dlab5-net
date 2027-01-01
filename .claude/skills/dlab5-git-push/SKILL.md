@@ -43,6 +43,7 @@ git diff --stat origin/stage..HEAD    # or --cached before committing
 | `packages/site/**` | `npm run build` then `npm run verify:ui` |
 | `backend/**` | `npm run backend:typecheck` |
 | `ontology/overlay/**` | `npm run gen:metamodel && git diff --exit-code packages/metamodel/src/generated` |
+| `ontology/operating-model/**` | `npm run verify:operating-model` |
 | `packages/mcp/**` | `npm run verify:mcp` and `npm run verify:mcp-client` |
 | `docs/**/*.ttl` | parse and validate it; `npm run verify:archi` if the shape changed |
 | `packages/core/src/diagrams/**` | `npm run verify:views` |

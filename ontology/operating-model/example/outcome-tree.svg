@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 598" width="1020" height="598" role="img" aria-label="Outcome tree of Garden network">
+<style>text{font:14px system-ui,sans-serif;fill:#1c2530}.small{fill:#4d5a68;font-size:13px}.strong{font-weight:600}.open{fill:#a8321f;font-weight:600}.head{fill:#fff;font-size:15px;font-weight:600}.title{font-size:20px;font-weight:600}</style>
+<rect width="1020" height="598" fill="#f6f7f9"/>
+<text class="title" x="30" y="34">Outcome tree: Garden network</text>
+<text class="small" x="30" y="56">Graph version 980769b57a16 · om/0.1</text>
+<path d="M510.0 234V258H180.0V280" fill="none" stroke="#8a96a3" stroke-width="1.5"/>
+<path d="M510.0 234V258H510.0V280" fill="none" stroke="#8a96a3" stroke-width="1.5"/>
+<path d="M510.0 234V258H840.0V280" fill="none" stroke="#8a96a3" stroke-width="1.5"/>
+<rect x="360.0" y="78" width="300" height="156" rx="8" fill="#fff" stroke="#2f5d8a" stroke-width="1.5"/>
+<path d="M360.0 112v-26a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v26z" fill="#2f5d8a"/>
+<text class="head" x="374.0" y="100">Garden network</text>
+<text class="small" x="374.0" y="132">Core · active</text>
+<text class="text" x="374.0" y="151">Accountable: Mira Example</text>
+<text class="strong" x="374.0" y="179">Gardens last</text>
+<text class="text" x="374.0" y="198">• Gardens still active</text>
+<text class="small" x="388.0" y="217">30 → 45, last measured 31</text>
+<rect x="360.0" y="280" width="300" height="288" rx="8" fill="#fff" stroke="#2c6e49" stroke-width="1.5"/>
+<path d="M360.0 314v-26a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v26z" fill="#2c6e49"/>
+<text class="head" x="374.0" y="302">Seed exchange</text>
+<text class="small" x="374.0" y="334">Transformation · active</text>
+<text class="text" x="374.0" y="353">Accountable: Mira Example</text>
+<text class="strong" x="374.0" y="381">Growers swap seeds without help</text>
+<text class="text" x="374.0" y="400">• Listings written</text>
+<text class="small" x="388.0" y="419">20 → 60, last measured 35</text>
+<text class="text" x="374.0" y="438">• Returning growers</text>
+<text class="small" x="388.0" y="457">12 → 40, last measured 18</text>
+<text class="strong" x="374.0" y="485">Seed exchange team</text>
+<text class="small" x="374.0" y="504">people and agents · proposing</text>
+<text class="strong" x="374.0" y="532">Seed catalogue</text>
+<text class="small" x="374.0" y="551">independent domain</text>
+<rect x="690.0" y="280" width="300" height="203" rx="8" fill="#fff" stroke="#5b4b8a" stroke-width="1.5"/>
+<path d="M690.0 314v-26a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v26z" fill="#5b4b8a"/>
+<text class="head" x="704.0" y="302">Shared tools</text>
+<text class="small" x="704.0" y="334">Platform · active</text>
+<text class="text" x="704.0" y="353">Accountable: Tomas Example</text>
+<text class="strong" x="704.0" y="381">A tool is there when it is needed</text>
+<text class="text" x="704.0" y="400">• Waiting time for a tool</text>
+<text class="small" x="718.0" y="419">48 → 8, last measured 44</text>
+<text class="strong" x="704.0" y="447">Catalogue check</text>
+<text class="small" x="704.0" y="466">agents only · proposing</text>
+<rect x="30.0" y="280" width="300" height="222" rx="8" fill="#fff" stroke="#9a5b13" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M30.0 314v-26a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v26z" fill="#9a5b13"/>
+<text class="head" x="44.0" y="302">Plant advice</text>
+<text class="small" x="44.0" y="334">Incubation · draft</text>
+<text class="open" x="44.0" y="353">Accountable: Open</text>
+<text class="strong" x="44.0" y="381">Beginners keep their first plants</text>
+<text class="strong" x="44.0" y="400">alive</text>
+<text class="text" x="44.0" y="419">• First plants alive</text>
+<text class="open" x="58.0" y="438">baseline and target: Open</text>
+<text class="strong" x="44.0" y="466">Plant advice team</text>
+<text class="open" x="44.0" y="485">no members yet · draft</text>
+</svg>

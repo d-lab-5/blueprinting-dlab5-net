@@ -1,0 +1,16 @@
+# Which ontology version does each domain use, who approved it, and which checks passed?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?domain ?version ?approvedBy ?step ?result WHERE {
+  ?g a om:Domain ; rdfs:label ?domain ; om:usesVersion ?v . ?v dcat:version ?version .
+  OPTIONAL { ?d om:decidesOn ?v ; om:verdict om:Approved ; prov:wasAssociatedWith/rdfs:label ?approvedBy }
+  ?s skos:inScheme om:methodSteps ; skos:notation ?n ; skos:prefLabel ?step .
+  OPTIONAL { ?r om:recordOf ?v ; om:methodStep ?s ; om:result/skos:prefLabel ?found }
+  BIND(COALESCE(STR(?found), "Open") AS ?result)
+} ORDER BY ?domain ?n

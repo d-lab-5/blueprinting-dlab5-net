@@ -1,0 +1,31 @@
+# Which teams have an open gap or an overdue review?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?team ?gap WHERE {
+  {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    FILTER NOT EXISTS { ?m org:organization ?t } BIND("no members" AS ?gap)
+  } UNION {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    FILTER NOT EXISTS { ?t om:pursues ?o } BIND("no objective" AS ?gap)
+  } UNION {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    FILTER NOT EXISTS { ?l om:limitOf ?t . ?d om:decidesOn ?l ; om:verdict om:Approved } BIND("no approved limit" AS ?gap)
+  } UNION {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    FILTER NOT EXISTS { ?t om:worksOn/om:parent*/om:accountable ?p } FILTER NOT EXISTS { ?t om:accountable ?q }
+    BIND("nobody accountable" AS ?gap)
+  } UNION {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    FILTER NOT EXISTS { ?t om:reviewDue ?r } BIND("no review date" AS ?gap)
+  } UNION {
+    ?t a org:OrganizationalUnit ; rdfs:label ?team ; om:status ?status . FILTER(?status != om:Retired)
+    ?t om:reviewDue ?due . FILTER(?due < "TODAY"^^xsd:date) BIND("review overdue" AS ?gap)
+  }
+} ORDER BY ?team ?gap
