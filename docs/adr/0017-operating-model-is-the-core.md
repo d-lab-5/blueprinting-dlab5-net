@@ -56,6 +56,20 @@ licensed CC-BY-4.0 like bp-core, so a domain can use it freely. It is
 accepted by ten questions with expected answers, and by wrong examples, at
 least one for every rule. `npm run verify:operating-model` runs them all.
 
+**6. Storage checks the person and the content.** The graph is one Turtle file,
+`portfolio/operating-model.ttl`, reached only through the `portfolioStore`
+function. A save is refused unless it passes every rule, whoever sends it, and
+carries an ETag as a product model does. The function runs the same SHACL
+files, copied in by `npm run gen:portfolio-rules`, in a JavaScript engine.
+
+**7. A grant to an agent sits on its API key.** A member of the management
+team, signed in, sets read, write or none with `grantPortfolioAccess`. The
+grant names the agent, because a key has a name, and ends with the key, at the
+latest after a year. The agent presents its key with each call and the grant is
+looked up each time, so taking it back works at once rather than when a token
+expires. Any person's key can be granted access; a read-only key stays
+read-only.
+
 ## Alternatives rejected
 
 - **Extend bp-core.** It divides the world into structure, behaviour and
@@ -71,23 +85,29 @@ least one for every rule. `npm run verify:operating-model` runs them all.
   agreement, and the domains already have vocabularies of their own.
 - **Store the kind of a team, and its gaps.** Both follow from other facts, and
   a stored copy can contradict them.
+- **Put the grant into the sign-in token.** It would outlive its removal by up
+  to an hour, and the trigger that writes tokens does not know which key was
+  used.
+- **Rewrite the rules in TypeScript.** Two versions of the same rules would drift.
+- **An engine with SPARQL.** It brought 400 packages for a single rule, which
+  plain SHACL can also express.
 
 Left out because no question needs them yet: products as a separate term,
 inputs of a loop, costs, and proposals.
 
 ## Consequences
 
-**`bp-admins` must not open the portfolio graph.** Today that group passes
+**`bp-admins` must not open the portfolio graph.** That group passes
 every product check in `modelStorageProxy` and in `shared/product-access.ts`,
 and the storage rules give it `projects/*` directly. The portfolio graph
-therefore needs its own check without that exception, and its own storage
+therefore has its own check without that exception, and its own storage
 prefix outside `projects/`. An administrator who should see it joins the group.
 
-**An API key must not inherit this access.** A key carries its owner's groups
+**An API key does not inherit this access.** A key carries its owner's groups
 minus `bp-admins` (ADR-0012), so a manager's key would open the portfolio graph
 to whatever agent holds it, with nobody having granted anything.
-`preTokenGeneration` must remove `portfolio-managers` from key sessions too,
-and add access back only for a key with a recorded grant.
+`preTokenGeneration` therefore removes `portfolio-managers` from key sessions
+too.
 
 **An agent signed in as a person cannot be told apart.** An MCP server started
 with a manager's password or refresh token gets the same `web` scope as the
@@ -102,15 +122,28 @@ names from the portfolio graph are shown only to its group.
 **Whoever administers the AWS account can still read the bucket.** This
 decision governs the application, not the account.
 
-**Proof, not intention.** Storage is done when a live check shows all of these
-refused: a product member, a `bp-admins` member outside the group, and a
-manager's key without a grant. It must also show a granted key passing, and
-failing again once the grant is removed.
+**Proof, not intention.** `npm run verify:portfolio` shows in a sandbox that a
+product member, a `bp-admins` member and a manager's key without a grant are
+refused, that a granted key passes and fails again once the grant is removed,
+and that every wrong example is refused by the API itself.
 
-**The save function needs the rules in a language it can run.** They are SHACL,
-checked with Python; the save function is TypeScript. Only one rule needs
-SPARQL, to keep that choice open. Whatever enforces them must refuse the same
-wrong examples for the same reasons, so those files are the contract.
+**Two engines read one set of rules.** pySHACL decides what is right;
+`npm run verify:portfolio-rules` proves that the engine in the function refuses
+the same wrong examples for the same reasons. A new kind of shape can be
+understood by one and not the other, so a new rule is not done until both
+agree. One rule is not a shape, and exists in both places: undefined `om:`
+terms are refused.
+
+**Only the management team's group opens the graph, and no function can add
+someone to it.** People are added by hand. Whoever may administer the user pool
+can therefore add themselves, as with the bucket above.
+
+**The key travels in the request.** Presenting it per call means it appears in
+the arguments of a GraphQL request. Field-level logging of AppSync must stay
+off, or keys would be written to a log.
+
+**No MCP server offers the graph yet.** A server signed in as a manager with a
+password cannot be told from that person, so a tool for it must require a key.
 
 **A type is required.** Rules are chosen by type, so something without a known
 type would escape them all. Anything described with core terms must have exactly
@@ -125,6 +158,5 @@ value stream needs a term in bp-core, and a reader for it first.
 
 ## Still open
 
-- Where a grant is recorded, and whether it expires.
 - Whether product members see their own branch of the tree. Until that is
   decided, they see none of it.

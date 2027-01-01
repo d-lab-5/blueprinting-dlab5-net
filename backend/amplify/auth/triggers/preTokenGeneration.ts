@@ -1,8 +1,7 @@
 import type { PreTokenGenerationV2TriggerHandler } from "aws-lambda";
 
+import { ADMIN_GROUP, PORTFOLIO_GROUP } from "../../functions/shared/claims";
 import { requestedScope } from "./keyClients";
-
-const ADMIN_GROUP = "bp-admins";
 
 export const handler: PreTokenGenerationV2TriggerHandler = async (event) => {
   const clientId = event.callerContext?.clientId;
@@ -44,7 +43,11 @@ export const handler: PreTokenGenerationV2TriggerHandler = async (event) => {
       claimsToAddOrOverride: { "bp:scope": scope },
     },
     groupOverrideDetails: {
-      groupsToOverride: groups.filter((g) => g !== ADMIN_GROUP),
+      groupsToOverride: groups.filter(
+        // Neither follows its owner into a key. An agent opens the portfolio
+        // graph only on a grant recorded for its own key (ADR-0017).
+        (g) => g !== ADMIN_GROUP && g !== PORTFOLIO_GROUP
+      ),
       // Cleared deliberately: an IAM role attached to a group would grant
       // through a path this override does not cover.
       iamRolesToOverride: [],

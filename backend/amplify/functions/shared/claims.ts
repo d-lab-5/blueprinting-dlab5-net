@@ -31,6 +31,13 @@ export function claimsOf(identity: unknown) {
 
 export const ADMIN_GROUP = "bp-admins";
 
+/**
+ * The management team: the only people who may open the portfolio graph
+ * (ADR-0017). Not a `bp-` name, because creating a product makes `bp-<id>`
+ * groups and none may ever match this one.
+ */
+export const PORTFOLIO_GROUP = "portfolio-managers";
+
 /** Matches what a product id may look like, minted or inherited. */
 export const SLUG = /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
 

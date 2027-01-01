@@ -1,20 +1,15 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import type { VerifyAuthChallengeResponseTriggerHandler } from "aws-lambda";
 
+import { validKey } from "../../functions/shared/api-key";
 import { requestedScope } from "./keyClients";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
-  GetCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 
 /**
  * Decides whether an API key is the right one for this user.
- *
- * The key looks like `bp_<keyId>_<secret>`. Only the keyId is used to find the
- * row; the secret is compared against a stored SHA-256, never against anything
- * reversible.
  *
  * Five things must hold, and the answer is the same when any of them fails:
  * the key exists, it belongs to the user being authenticated, it has not been
@@ -25,22 +20,6 @@ import {
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.API_KEY_TABLE_NAME!;
-
-const KEY = /^bp_([a-z0-9]{8})_([a-z0-9]{32})$/;
-
-/**
- * Constant time, so the comparison does not leak how much of a hash matched.
- *
- * Both sides are fixed-length hex of a SHA-256, so the lengths always agree —
- * but the guard stays, because timingSafeEqual throws on a length mismatch and
- * a throw here would read as a server error rather than a rejection.
- */
-function sameHash(a: string, b: string): boolean {
-  const left = Buffer.from(a, "hex");
-  const right = Buffer.from(b, "hex");
-  if (left.length !== right.length || left.length === 0) return false;
-  return timingSafeEqual(left, right);
-}
 
 export const handler: VerifyAuthChallengeResponseTriggerHandler = async (
   event
@@ -56,28 +35,8 @@ export const handler: VerifyAuthChallengeResponseTriggerHandler = async (
       shaped: /^bp_[a-z0-9]{8}_[a-z0-9]{32}$/.test(answer),
     })
   );
-  const match = KEY.exec(answer);
-  if (!match) return event;
-
-  const [, keyId] = match;
-
-  const { Item } = await ddb.send(
-    new GetCommand({ TableName: TABLE, Key: { keyId } })
-  );
+  const Item = await validKey(ddb, TABLE, answer, event.request.userAttributes?.sub);
   if (!Item) return event;
-
-  // The key must belong to the user Cognito is authenticating. Without this a
-  // valid key would authenticate as anybody whose username was supplied.
-  const sub = event.request.userAttributes?.sub;
-  if (!sub || Item.ownerSub !== sub) return event;
-
-  if (Item.revokedAt) return event;
-  if (typeof Item.expiresAt === "string" && Date.parse(Item.expiresAt) < Date.now()) {
-    return event;
-  }
-
-  const presented = createHash("sha256").update(answer).digest("hex");
-  if (!sameHash(presented, String(Item.hash ?? ""))) return event;
 
   // The scope is checked HERE, where the key is known — not by the caller, and
   // not later. preTokenGeneration writes the scope into the token from the app
@@ -99,7 +58,7 @@ export const handler: VerifyAuthChallengeResponseTriggerHandler = async (
     await ddb.send(
       new UpdateCommand({
         TableName: TABLE,
-        Key: { keyId },
+        Key: { keyId: Item.keyId },
         UpdateExpression: "SET lastUsedAt = :now",
         ExpressionAttributeValues: { ":now": new Date().toISOString() },
       })

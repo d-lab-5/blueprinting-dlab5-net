@@ -17,8 +17,8 @@
 # other.
 #
 # Each rule has one message, and verify:operating-model demands at
-# least one wrong example for every message. Only om:NoCycleShape
-# needs SPARQL. No inference is used.
+# least one wrong example for every message. Plain SHACL: no SPARQL
+# and no inference, so small engines can run it too.
 # ============================================================
 
 <https://blueprinting.dlab5.net/ns/om-shapes>
@@ -88,6 +88,14 @@ om:KnownTypeShape a sh:NodeShape ;
                 org:OrganizationalUnit org:Membership dcat:Dataset ) ;
         sh:message "Anything described with these terms must have exactly one known type." ] .
 
+# A data file that said "a software agent is a kind of person" would
+# turn the rules about people off.
+om:NoVocabularyShape a sh:NodeShape ;
+    sh:targetSubjectsOf rdfs:subClassOf ;
+    sh:property [
+        sh:path rdfs:subClassOf ; sh:maxCount 0 ;
+        sh:message "A graph describes things; it does not define new kinds of things." ] .
+
 om:NameShape a sh:NodeShape ;
     sh:targetClass om:ValueStream , om:Objective , om:KeyResult , om:OutcomeLoop , om:Step , om:Output ,
         om:Cycle , om:Domain , om:Evidence , org:OrganizationalUnit , org:Role , prov:Person , prov:SoftwareAgent ;
@@ -121,13 +129,15 @@ om:ValueStreamShape a sh:NodeShape ;
         sh:path om:dependsOn ; sh:class om:ValueStream ;
         sh:message "A value stream depends on value streams, nothing else." ] .
 
-om:NoCycleShape a sh:NodeShape ;
+# With at most one parent each, a stream that cannot reach a root is
+# in a circle or below one.
+om:LeadsToRootShape a sh:NodeShape ;
     sh:targetClass om:ValueStream ;
-    sh:sparql [
-        sh:message "A value stream must not be its own ancestor." ;
-        sh:select """
-            SELECT $this WHERE { $this <https://blueprinting.dlab5.net/ns/om#parent>+ $this }
-        """ ] .
+    sh:property [
+        sh:path [ sh:zeroOrMorePath om:parent ] ;
+        sh:qualifiedValueShape [ sh:property [ sh:path om:parent ; sh:maxCount 0 ] ] ;
+        sh:qualifiedMinCount 1 ;
+        sh:message "The parents of a value stream must lead up to the root, never in a circle." ] .
 
 # § Accountability
 

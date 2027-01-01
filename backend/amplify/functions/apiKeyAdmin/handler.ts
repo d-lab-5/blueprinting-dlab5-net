@@ -58,6 +58,8 @@ interface ApiKeyView {
   expiresAt: string;
   lastUsedAt?: string | null;
   revokedAt?: string | null;
+  /** What the management team let this key do with the portfolio graph. */
+  portfolioAccess?: string | null;
   /** Only ever set on create, and only that once. */
   secret?: string | null;
 }
@@ -100,6 +102,7 @@ const view = (item: Record<string, unknown>): ApiKeyView => ({
   expiresAt: item.expiresAt as string,
   lastUsedAt: (item.lastUsedAt as string) ?? null,
   revokedAt: (item.revokedAt as string) ?? null,
+  portfolioAccess: (item.portfolioAccess as string) ?? null,
   secret: null,
 });
 

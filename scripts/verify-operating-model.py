@@ -11,6 +11,9 @@
   4. The ten questions give the expected answers, which were written by hand.
   5. The committed picture is the one this graph generates.
 
+With --write-cases <file>, also writes every wrong example as a complete graph,
+which verify:portfolio-rules and verify:portfolio give to the save function.
+
 pySHACL comes from .venv (`npm run setup:python`).
 """
 import json
@@ -32,6 +35,7 @@ OM_DIR = ROOT / "ontology" / "operating-model"
 OM = "https://blueprinting.dlab5.net/ns/om#"
 SH = Namespace("http://www.w3.org/ns/shacl#")
 failed = 0
+UNKNOWN_TERM = "Only terms that this version defines may be used."
 
 
 def check(ok, text, details=()):
@@ -83,6 +87,10 @@ def messages(graph):
     # Only the results of the report itself, not the nested sh:detail ones.
     for r in report.objects(None, SH.result):
         found[report.value(r, SH.resultSeverity)].add(str(report.value(r, SH.resultMessage)))
+    # The one rule that is not a shape: a misspelt term would be stored and
+    # never read, and SHACL cannot say "nothing else" across all subjects.
+    if any(isinstance(t, URIRef) and str(t).startswith(OM) and str(t) not in defined for q in graph for t in q):
+        found[SH.Violation].add(UNKNOWN_TERM)
     return found[SH.Violation], found[SH.Warning]
 
 
@@ -93,14 +101,13 @@ check(warned == {"This key result only counts output."}, "the example raises the
 HEADER = ('PREFIX om: <' + OM + '>\nPREFIX ex: <https://example.org/om/>\nPREFIX rdfs: <' + str(RDFS) + '>\n'
           'PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n'
           + "".join(f"PREFIX {p}: <{i}>\n" for p, i in prefixes.items()))
-covered, bad, count = set(), [], 0
+covered, bad, cases = set(), [], []
 for entry in wrong_text.split("\n\n"):
     lines = entry.strip().splitlines()
     expected = {line[3:] for line in lines if line.startswith("#! ")}
     update = "\n".join(line for line in lines if not line.startswith("#"))
     if not expected:
         continue
-    count += 1
     graph = Graph()
     for triple in example:
         graph.add(triple)
@@ -111,13 +118,14 @@ for entry in wrong_text.split("\n\n"):
         if len(graph) == before:
             bad.append(f"changes nothing: {operation}")
     actual, _ = messages(graph)
+    cases.append({"refusedBecause": sorted(expected), "turtle": graph.serialize(format="turtle")})
     covered |= expected
     if actual != expected:
         bad.append(f"{update}\n       expected {sorted(expected)}\n       got      {sorted(actual)}")
-check(not bad, f"{count} wrong examples are refused, each for its own reason", bad)
+check(not bad, f"{len(cases)} wrong examples are refused, each for its own reason", bad)
 
 rules = {str(m) for s, m in shapes.subject_objects(SH.message)
-         if shapes.value(s, SH.severity) != SH.Warning}
+         if shapes.value(s, SH.severity) != SH.Warning} | {UNKNOWN_TERM}
 check(rules == covered, f"each of the {len(rules)} rules has a wrong example", sorted(rules ^ covered))
 
 # -- 4. questions ------------------------------------------------------------
@@ -134,6 +142,10 @@ picture = import_module("render-outcome-tree").render(example_file)
 committed = OM_DIR / "example" / "outcome-tree.svg"
 check(committed.exists() and committed.read_text() == picture, "the committed picture matches the graph",
       ["run scripts/render-outcome-tree.py"])
+
+# The same wrong examples as complete files, for whoever else enforces the rules.
+if len(sys.argv) == 3 and sys.argv[1] == "--write-cases":
+    Path(sys.argv[2]).write_text(json.dumps(cases))
 
 print(f"\n{failed} check(s) failed" if failed else "\noperating model verified")
 sys.exit(1 if failed else 0)
