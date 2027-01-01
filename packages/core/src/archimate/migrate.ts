@@ -29,7 +29,7 @@ import {
   BP_NS,
   REALM_IRI,
   bpCoreTypeFor,
-} from "./bp-core-mapping.js";
+} from "./mapping.js";
 
 const { namedNode, quad } = DataFactory;
 
@@ -89,12 +89,22 @@ function retype(iri: string, newType: string): string {
   return `${iri.slice(0, typeAt + 1)}${newType}${iri.slice(idAt)}`;
 }
 
-export async function migrateArchimateTurtle(
-  turtle: string
-): Promise<MigrationResult> {
-  // Keep blank-node labels as written. The serializer mints them from the
-  // element id, and keeping them keeps the migrated file reviewable as a diff.
-  const quads = new Parser({ blankNodePrefix: "" }).parse(turtle);
+/** True when a graph uses any term in the ArchiMate namespace. */
+export function usesArchimate(quads: readonly Quad[]): boolean {
+  return quads.some(
+    (q) =>
+      q.predicate.value.startsWith(ARCHIMATE_NS) ||
+      (q.object.termType === "NamedNode" && q.object.value.startsWith(ARCHIMATE_NS))
+  );
+}
+
+/**
+ * The graph-level migration, synchronous, for the Turtle reader. The output
+ * quads are sorted, so the same input always gives the same output.
+ */
+export function migrateArchimateQuads(
+  quads: readonly Quad[]
+): { quads: Quad[]; report: MigrationReport } {
 
   const rename = new Map<string, string>();
   const added: Quad[] = [];
@@ -203,7 +213,7 @@ export async function migrateArchimateTurtle(
     }
   }
 
-  // Sorted output, so that migrating the same input twice gives the same bytes.
+  // Sorted, so that migrating the same input twice gives the same bytes.
   const rank = (q: Quad) => (q.predicate.value === RDF_TYPE ? "0" : "1") + q.predicate.value;
   out.sort(
     (a, b) =>
@@ -214,6 +224,17 @@ export async function migrateArchimateTurtle(
       a.object.value.localeCompare(b.object.value)
   );
 
+  return { quads: out, report: { elements, relationships, typeChanges, from } };
+}
+
+export async function migrateArchimateTurtle(
+  turtle: string
+): Promise<MigrationResult> {
+  // Keep blank-node labels as written. The serializer mints them from the
+  // element id, and keeping them keeps the migrated file reviewable as a diff.
+  const { quads: out, report } = migrateArchimateQuads(
+    new Parser({ blankNodePrefix: "" }).parse(turtle)
+  );
   const writer = new Writer({
     prefixes: {
       bp: BP_NS,
@@ -226,8 +247,5 @@ export async function migrateArchimateTurtle(
     writer.end((err, result) => (err ? reject(err) : resolve(result)))
   );
 
-  return {
-    turtle: migrated,
-    report: { elements, relationships, typeChanges, from },
-  };
+  return { turtle: migrated, report };
 }

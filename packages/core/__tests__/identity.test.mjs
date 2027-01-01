@@ -67,11 +67,11 @@ test("re-identifying a product rewrites every IRI, because none are stored", asy
   const model = {
     projectSlug: "old-slug",
     elements: [
-      { id: "a", type: "BusinessActor", name: "A", properties: { owner: "x" } },
-      { id: "b", type: "BusinessRole", name: "B", properties: {} },
+      { id: "a", type: "Actor", name: "A", properties: { owner: "x" } },
+      { id: "b", type: "Role", name: "B", properties: {} },
     ],
     relationships: [
-      { id: "a-assignment-b", type: "assignment", source: "a", target: "b", properties: {} },
+      { id: "a-assignment-b", type: "performs", source: "a", target: "b", properties: {} },
     ],
   };
 

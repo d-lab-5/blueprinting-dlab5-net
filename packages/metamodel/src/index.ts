@@ -1,10 +1,10 @@
 /**
- * The ArchiMate 3.2 metamodel, as data.
+ * The bp-core metamodel, as data (ADR-0016).
  *
- * Everything here is derived from the pinned ontology in `ontology/upstream/`
- * by `scripts/gen-metamodel.mjs`. Nothing in this package is hand-maintained,
+ * Everything here is derived from `ontology/core/` (the ontology and its SHACL
+ * shapes) and `ontology/overlay/` by `scripts/gen-metamodel.mjs`. Nothing in this package is hand-maintained,
  * and nothing downstream should hard-code an element type, a layer or a
- * relationship rule: this module is the single place the specification enters
+ * relationship rule: this module is the single place the modelling language enters
  * the codebase.
  */
 export {
@@ -112,7 +112,7 @@ function cell(source: string, target: string): string {
 /**
  * Does the specification permit `source --relationship--> target`?
  *
- * Direction matters. `isAllowed("WorkPackage", "realization", "Deliverable")`
+ * Direction matters. `isAllowed("WorkPackage", "realizes", "Deliverable")`
  * is true; the reverse is not.
  */
 export function isAllowed(
@@ -129,9 +129,10 @@ export function isAllowed(
 /**
  * Is the relationship *derived* rather than directly permitted?
  *
- * A derived relationship is valid to assert but is implied by a chain of
- * others — Appendix B writes it lowercase. Editors may want to offer direct
- * relationships first and derived ones behind a disclosure.
+ * bp-core has no derived relationships, so this is false for every cell
+ * today; it is kept because the matrix encoding (lowercase = derived) and
+ * the callers that disclose derived relationships separately still work if
+ * a future version of the language reintroduces them.
  *
  * Returns false when the relationship is not permitted at all; check
  * `isAllowed` first if you need to tell those cases apart.
@@ -188,12 +189,12 @@ export function allowedSources(
   );
 }
 
-/** True when `id` names a real ArchiMate element type. */
+/** True when `id` names a real element kind. */
 export function isElementType(id: string): id is ElementTypeId {
   return Object.prototype.hasOwnProperty.call(ELEMENTS, id);
 }
 
-/** True when `id` names a real ArchiMate relationship type. */
+/** True when `id` names a real relationship type. */
 export function isRelationshipType(id: string): id is RelationshipTypeId {
   return Object.prototype.hasOwnProperty.call(RELATIONSHIPS, id);
 }

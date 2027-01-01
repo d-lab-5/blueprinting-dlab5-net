@@ -48,11 +48,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "packages/mcp/dist/index.js"
 
 METAMODEL_TOOLS = {
-    "archimate_list_element_types",
-    "archimate_describe_element_type",
-    "archimate_check_relationship",
-    "archimate_allowed_targets",
-    "archimate_describe_conventions",
+    "metamodel_list_element_types",
+    "metamodel_describe_element_type",
+    "metamodel_check_relationship",
+    "metamodel_allowed_targets",
+    "metamodel_describe_conventions",
 }
 
 MODEL_TOOLS = {
@@ -164,24 +164,24 @@ async def main() -> int:
 
             print("\ntools/call — the specification")
 
-            result = await session.call_tool("archimate_list_element_types", {})
+            result = await session.call_tool("metamodel_list_element_types", {})
             body = text_of(result)
             check(not result.is_error, "list_element_types returns", body[:60])
             check(
-                "ApplicationComponent" in body and "WorkPackage" in body,
-                "it lists the ArchiMate 3.2 element types",
+                "Container" in body and "WorkPackage" in body,
+                "it lists the bp-core element kinds",
                 f"{len(body)} chars",
             )
 
             # A relationship the specification permits directly, and one it
             # forbids. Both answers have to survive the round trip.
             allowed = await session.call_tool(
-                "archimate_check_relationship",
-                {"source": "WorkPackage", "relationship": "realization", "target": "Deliverable"},
+                "metamodel_check_relationship",
+                {"source": "WorkPackage", "relationship": "realizes", "target": "Deliverable"},
             )
             forbidden = await session.call_tool(
-                "archimate_check_relationship",
-                {"source": "Deliverable", "relationship": "triggering", "target": "Goal"},
+                "metamodel_check_relationship",
+                {"source": "Deliverable", "relationship": "triggers", "target": "Goal"},
             )
             # Asserted on the structured field, not on the wording. The tool
             # answers in JSON; matching prose would have this test break the
@@ -209,7 +209,7 @@ async def main() -> int:
                 f"derived={verdict(allowed).get('derived')}",
             )
 
-            conventions = await session.call_tool("archimate_describe_conventions", {})
+            conventions = await session.call_tool("metamodel_describe_conventions", {})
             body = text_of(conventions)
             check(
                 "owner" in body and "debt" in body and "cost" in body,
@@ -221,7 +221,7 @@ async def main() -> int:
             # transport failure that kills the session.
             print("\nerrors")
             bogus = await session.call_tool(
-                "archimate_describe_element_type", {"type": "NotAThing"}
+                "metamodel_describe_element_type", {"type": "NotAThing"}
             )
             check(
                 bogus.is_error or "NotAThing" in text_of(bogus),
@@ -229,7 +229,7 @@ async def main() -> int:
                 text_of(bogus)[:70],
             )
 
-            still_alive = await session.call_tool("archimate_list_element_types", {})
+            still_alive = await session.call_tool("metamodel_list_element_types", {})
             check(
                 not still_alive.is_error,
                 "the session survives a tool error",
@@ -316,7 +316,7 @@ async def hosted_main(url: str) -> int:
             print("\nwriting, with a write key")
             added = await session.call_tool(
                 "add_element",
-                {"project": product, "type": "ApplicationComponent", "name": "Hosted check"},
+                {"project": product, "type": "Container", "name": "Hosted check"},
             )
             check(not added.is_error, "add_element writes the model", text_of(added)[:70])
             ringed = await session.call_tool(
@@ -340,7 +340,7 @@ async def hosted_main(url: str) -> int:
             seen = await session.call_tool("query_elements", {"project": product, "nameContains": "Hosted"})
             check("hosted-check" in text_of(seen), "a read key reads", text_of(seen)[:70])
             refused = await session.call_tool(
-                "add_element", {"project": product, "type": "ApplicationComponent", "name": "Should not"}
+                "add_element", {"project": product, "type": "Container", "name": "Should not"}
             )
             check(refused.is_error, "a read key cannot write", text_of(refused)[:90])
 

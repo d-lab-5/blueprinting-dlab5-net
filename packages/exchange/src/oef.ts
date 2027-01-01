@@ -1,20 +1,31 @@
-import { ELEMENTS, RELATIONSHIPS } from "@dlab5/archimate-metamodel";
-import type { AbElement, AbModel, AbRelationship } from "@dlab5/blueprint-core";
+import { ELEMENTS, isElementType } from "@dlab5/archimate-metamodel";
+import {
+  BP_CORE_TYPE_PROPERTY,
+  archimateRelationshipFor,
+  archimateTypeFor,
+  bpCorePropertyFor,
+  kindForArchimate,
+} from "@dlab5/blueprint-core";
+import type { AbElement, AbModel, AbRelationship, Realm } from "@dlab5/blueprint-core";
 
 /**
  * The ArchiMate Model Exchange File Format — the standard way a model leaves
  * this platform and opens in Archi.
  *
- * This is the round-trip that proves the ABox is faithful ArchiMate rather
- * than merely our own shape. It is also the escape hatch: if this platform
- * ever stops being the right home for a model, the model leaves intact.
+ * Since ADR-0016 the platform's language is bp-core and this is its ArchiMate
+ * adapter: every name crosses through the mapping table in
+ * packages/core/src/archimate/mapping.ts. It is also the escape hatch: if
+ * this platform ever stops being the right home for a model, the model leaves
+ * intact.
  *
- * Two naming conventions have to be bridged, both mechanical:
- *
- *   Element types    identical. `WorkPackage` is `xsi:type="WorkPackage"`.
- *   Relationships    ours are lowerCamelCase after the ontology's object
- *                    properties; the format uses PascalCase complex types.
- *                    `realization` becomes `xsi:type="Realization"`.
+ *   Element kinds    through the mapping. `Container` is
+ *                    `xsi:type="ApplicationComponent"`, `BusinessProcess` is
+ *                    `xsi:type="BusinessProcess"`. A kind ArchiMate has no
+ *                    word for (Decision, Pattern, SoftwareSystem, ...) goes
+ *                    out as its nearest type and carries a `bp-core:type`
+ *                    property, which the importer reads back and removes.
+ *   Relationships    bp-core's `realizes` is ArchiMate's `realization`, which
+ *                    the format spells `xsi:type="Realization"`.
  *
  * Identifiers are the sharp edge. The format declares them `xs:ID`, so they
  * must be XML NCNames and may not start with a digit — which ours can, since
@@ -33,15 +44,35 @@ const RELATIONSHIP_PREFIX = "r-";
 const PROPERTY_PREFIX = "propid-";
 const MODEL_PREFIX = "model-";
 
-/** `realization` -> `Realization`. */
+/** `realizes` -> `Realization`. */
 function relationshipXsiType(id: string): string {
-  return id.charAt(0).toUpperCase() + id.slice(1);
+  const am = archimateRelationshipFor(id) ?? "association";
+  return am.charAt(0).toUpperCase() + am.slice(1);
 }
 
-/** `Realization` -> `realization`, or undefined if it is not one of the 11. */
+/** `Realization` -> `realizes`, or undefined if it is not one of the 11. */
 function relationshipIdFromXsiType(xsiType: string): string | undefined {
-  const id = xsiType.charAt(0).toLowerCase() + xsiType.slice(1);
-  return Object.prototype.hasOwnProperty.call(RELATIONSHIPS, id) ? id : undefined;
+  return bpCorePropertyFor(xsiType.charAt(0).toLowerCase() + xsiType.slice(1)) ?? undefined;
+}
+
+/** The ArchiMate type an element kind is exported as. */
+function elementXsiType(kind: string): string {
+  const k = ELEMENTS[kind as keyof typeof ELEMENTS];
+  const am = archimateTypeFor(k.cls, (k.realm ?? undefined) as Realm | undefined);
+  if (!am) throw new Error(`element kind ${kind} has no ArchiMate type`);
+  return am;
+}
+
+/** True when the ArchiMate type alone does not bring a kind back. */
+function needsKindProperty(kind: string): boolean {
+  return kindForArchimate(elementXsiType(kind)) !== kind;
+}
+
+/** An element's properties as exported: plus its kind, where ArchiMate would lose it. */
+function exportedProperties(el: AbElement): Record<string, string> {
+  return needsKindProperty(el.type)
+    ? { ...el.properties, [BP_CORE_TYPE_PROPERTY]: el.type }
+    : el.properties;
 }
 
 function escapeXml(value: string): string {
@@ -78,15 +109,15 @@ export function toOpenExchange(model: AbModel, options: OefOptions = {}): string
   // references. The format models them as a shared vocabulary, so every
   // distinct key across the whole model is declared once.
   const keys = new Set<string>();
-  for (const el of model.elements) for (const k of Object.keys(el.properties)) keys.add(k);
+  for (const el of model.elements) for (const k of Object.keys(exportedProperties(el))) keys.add(k);
   for (const rel of model.relationships)
     for (const k of Object.keys(rel.properties)) keys.add(k);
   const propertyIds = new Map(
     [...keys].sort().map((key, i) => [key, `${PROPERTY_PREFIX}${i}`])
   );
 
-  const properties = (concept: AbElement | AbRelationship, indent: string) => {
-    const entries = Object.entries(concept.properties).sort(([a], [b]) =>
+  const properties = (props: Record<string, string>, indent: string) => {
+    const entries = Object.entries(props).sort(([a], [b]) =>
       a.localeCompare(b)
     );
     if (entries.length === 0) return "";
@@ -109,11 +140,11 @@ export function toOpenExchange(model: AbModel, options: OefOptions = {}): string
     .map((el) => {
       const open =
         `    <element identifier="${ELEMENT_PREFIX}${el.id}" ` +
-        `xsi:type="${el.type}">`;
+        `xsi:type="${elementXsiType(el.type)}">`;
       const body =
         `\n      <name xml:lang="${lang}">${escapeXml(el.name)}</name>` +
         documentation(el.documentation, "      ") +
-        properties(el, "      ");
+        properties(exportedProperties(el), "      ");
       return `${open}${body}\n    </element>`;
     })
     .join("\n");
@@ -137,7 +168,7 @@ export function toOpenExchange(model: AbModel, options: OefOptions = {}): string
           ? `\n      <name xml:lang="${lang}">${escapeXml(rel.name)}</name>`
           : "") +
         documentation(rel.documentation, "      ") +
-        properties(rel, "      ");
+        properties(rel.properties, "      ");
       return body
         ? `${open}${body}\n    </relationship>`
         : `${open.slice(0, -1)} />`;
@@ -260,7 +291,8 @@ export function fromOpenExchange(
     const xsiType = attr(head, "xsi:type") ?? attr(head, "type");
     if (!xmlId || !xsiType) continue;
 
-    if (!Object.prototype.hasOwnProperty.call(ELEMENTS, xsiType)) {
+    const mapped = kindForArchimate(xsiType);
+    if (!mapped) {
       // Junctions arrive here, as do any types from a newer language version.
       warnings.push(
         `skipped element "${xmlId}": ${xsiType} is not an ArchiMate 3.2 element type`
@@ -269,12 +301,16 @@ export function fromOpenExchange(
     }
 
     const id = stripPrefix(xmlId, ELEMENT_PREFIX);
+    const properties = readProperties(body);
+    // A kind ArchiMate has no word for comes back from its property.
+    const tagged = properties[BP_CORE_TYPE_PROPERTY];
+    delete properties[BP_CORE_TYPE_PROPERTY];
     elements.push({
       id,
-      type: xsiType as AbElement["type"],
+      type: (tagged && isElementType(tagged) ? tagged : mapped) as AbElement["type"],
       name: readText(body, "name") ?? id,
       documentation: readText(body, "documentation"),
-      properties: readProperties(body),
+      properties,
     });
     idByXmlId.set(xmlId, id);
   }

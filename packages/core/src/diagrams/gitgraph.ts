@@ -115,7 +115,7 @@ export function toMermaidGitgraph(
   const eventOf = new Map<string, AbElement>();
   const looseEvents: AbElement[] = [];
   for (const event of model.elements) {
-    if (event.type !== "ImplementationEvent") continue;
+    if (event.type !== "Milestone") continue;
     const trigger = predecessorOf.get(event.id);
     const source = trigger ? byId.get(trigger) : undefined;
     if (source?.type === "WorkPackage" && !eventOf.has(source.id)) {
@@ -128,7 +128,7 @@ export function toMermaidGitgraph(
   /** What a work package realises, when the model says so. */
   const producedBy = (wp: AbElement): string | undefined => {
     const deliverables = model.relationships
-      .filter((r) => r.type === "realization" && r.source === wp.id)
+      .filter((r) => r.type === "realizes" && r.source === wp.id)
       .map((r) => byId.get(r.target))
       .filter((e): e is AbElement => e?.type === "Deliverable");
     // Only when there is exactly one. Two deliverables on one commit would

@@ -23,11 +23,11 @@ would have been legal instead. An agent cannot leave an invalid model behind.
 
 | Tool | Answers |
 |---|---|
-| `archimate_list_element_types` | What element types exist, by domain |
-| `archimate_describe_element_type` | Definition, domain, and every permitted target |
-| `archimate_check_relationship` | Is `A --rel--> B` legal? If not, what is? |
-| `archimate_allowed_targets` | What may `A` connect to with `rel` |
-| `archimate_describe_conventions` | Property keys for scheduling and the radar |
+| `metamodel_list_element_types` | What element types exist, by domain |
+| `metamodel_describe_element_type` | Definition, domain, and every permitted target |
+| `metamodel_check_relationship` | Is `A --rel--> B` legal? If not, what is? |
+| `metamodel_allowed_targets` | What may `A` connect to with `rel` |
+| `metamodel_describe_conventions` | Property keys for scheduling and the radar |
 
 **Model** — needs credentials:
 

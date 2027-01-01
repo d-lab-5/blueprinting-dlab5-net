@@ -2,17 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { ELEMENT_TYPE_IDS, RELATIONSHIP_TYPE_IDS } from "@dlab5/archimate-metamodel";
+import { ELEMENTS, RELATIONSHIP_TYPE_IDS } from "@dlab5/archimate-metamodel";
 import {
   ARCHIMATE_TO_BP_CORE,
   BP_CORE_ONLY,
   MigrationError,
+  kindForArchimate,
   archimateRelationshipFor,
   archimateTypeFor,
   bpCorePropertyFor,
   bpCoreTypeFor,
   migrateArchimateTurtle,
 } from "../dist/index.js";
+
+// The 60 ArchiMate 3.2 element types and 11 relationships, from the vendored
+// matrix rather than from the metamodel, which is bp-core now.
+const XML = readFileSync(new URL("../../../ontology/upstream/relationships.xml", import.meta.url), "utf8");
+const ELEMENT_TYPE_IDS = [...new Set([...XML.matchAll(/concept="(\w+)"/g)].map((m) => m[1]))].filter((c) => c !== "Relationship");
+const AM_RELATIONSHIPS = ["access", "aggregation", "assignment", "association", "composition", "flow",
+  "influence", "realization", "serving", "specialization", "triggering"];
 
 /**
  * The mapping is the only thing standing between a model that went out to
@@ -58,9 +66,16 @@ test("bp-core classes with no ArchiMate counterpart still export, and exist", ()
   }
 });
 
+test("every ArchiMate element type lands on a kind the metamodel has", () => {
+  for (const id of ELEMENT_TYPE_IDS) {
+    const kind = kindForArchimate(id);
+    assert.ok(ELEMENTS[kind], `${id} -> ${kind}, which is not an element kind`);
+  }
+});
+
 test("every relationship type maps both ways to a declared bp-core property", () => {
   assert.equal(RELATIONSHIP_TYPE_IDS.length, 11);
-  for (const id of RELATIONSHIP_TYPE_IDS) {
+  for (const id of AM_RELATIONSHIPS) {
     const p = bpCorePropertyFor(id);
     assert.ok(p, `${id} has no bp-core property`);
     assert.ok(declaredProperty(p), `bp:${p} is not declared`);

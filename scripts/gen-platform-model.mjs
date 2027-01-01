@@ -112,7 +112,7 @@ const elements = [];
 const relationships = [];
 
 const el = (id, type, name, documentation, properties = {}) => {
-  if (!isElementType(type)) throw new Error(`${type} is not an ArchiMate element type`);
+  if (!isElementType(type)) throw new Error(`${type} is not an element type`);
   elements.push({ id, type, name, documentation, properties });
   return id;
 };
@@ -122,7 +122,7 @@ const rel = (source, type, target) => {
   const b = elements.find((e) => e.id === target);
   if (!a || !b) throw new Error(`unknown endpoint: ${source} -> ${target}`);
   if (!isAllowed(a.type, type, b.type)) {
-    throw new Error(`ArchiMate forbids ${a.type} -${type}-> ${b.type} (${source} -> ${target})`);
+    throw new Error(`bp-core forbids ${a.type} -${type}-> ${b.type} (${source} -> ${target})`);
   }
   relationships.push({
     id: `${source}-${type}-${target}`,
@@ -149,7 +149,7 @@ const G_PRODUCTS = el("g-products", "Grouping", "Products",
 const DEVICE = el("workstation", "Device", `${env.device} (${env.model})`,
   `The development workstation. Kernel held at ${env.kernel} because the NVIDIA ${env.nvidia ?? "Kepler"} driver does not build on newer ones — a constraint the hardware imposes on the whole toolchain.`,
   { reference: "~/pc-configurations/devices/DLAB5-W541-01/config.yaml" });
-rel(G_WORK, "aggregation", DEVICE);
+rel(G_WORK, "aggregates", DEVICE);
 
 const software = [
   ["os", env.os, "The operating system, held at a kernel series the GPU driver supports."],
@@ -160,8 +160,8 @@ const software = [
 for (const [id, name, doc] of software) {
   if (!name || name.includes("undefined")) continue;
   const s = el(`sw-${id}`, "SystemSoftware", name, doc);
-  rel(G_WORK, "aggregation", s);
-  rel(DEVICE, "assignment", s);
+  rel(G_WORK, "aggregates", s);
+  rel(DEVICE, "performs", s);
 }
 
 /* Tools — application components, because they are things a person operates. */
@@ -172,13 +172,12 @@ const tools = [
   ["aws-cli", `AWS CLI ${env.aws ?? ""}`.trim(), "Reads deployment state and cleans up what verification leaves behind."],
 ];
 for (const [id, name, doc] of tools) {
-  const t = el(`tool-${id}`, "ApplicationComponent", name, doc);
-  rel(G_WORK, "aggregation", t);
+  const t = el(`tool-${id}`, "Container", name, doc);
+  rel(G_WORK, "aggregates", t);
 }
 
 /* The pipeline. Every stage is a TechnologyProcess: each acts on technology,
-   and modelling the human ones as BusinessProcess would need a triggering
-   relationship ArchiMate marks derived, for no gain in truth. */
+   and keeping every stage in one realm keeps the triggers chain plain. */
 const stages = [
   ["commit", "Commit", "Local, and cheap on purpose. The gate is at push."],
   ["gate", "Run the push gate", "Checks chosen by what changed: tests, typecheck, a clean build for a stylesheet, the live verifications, the secret sweep. See the dlab5-git-push skill."],
@@ -191,8 +190,8 @@ const stages = [
 let previous = null;
 for (const [id, name, doc] of stages) {
   const p = el(`stage-${id}`, "TechnologyProcess", name, doc);
-  rel(G_PIPE, "aggregation", p);
-  if (previous) rel(previous, "triggering", p);
+  rel(G_PIPE, "aggregates", p);
+  if (previous) rel(previous, "triggers", p);
   previous = p;
 }
 
@@ -203,36 +202,36 @@ const services = [
   ["cognito", "Amazon Cognito", "Identity. Per-product groups are created by hand, which is why storage authorization goes through a Lambda."],
   ["appsync", "AWS AppSync", "The GraphQL API. It does not populate event.info.fieldName for Lambda-backed mutations, which has cost two deploys."],
   ["dynamodb", "Amazon DynamoDB", "Product, Document and API key rows. A primary key cannot be updated, which is why re-identifying a product is an export and a reload."],
-  ["s3", "Amazon S3", "The ArchiMate models themselves, and the documents held beside them."],
+  ["s3", "Amazon S3", "The bp-core models themselves, and the documents held beside them."],
   ["lambda", "AWS Lambda", "Every authorization decision that a static rule cannot express."],
 ];
 for (const [id, name, doc] of services) {
   const s = el(`svc-${id}`, "TechnologyService", name, doc);
-  rel(G_AWS, "aggregation", s);
+  rel(G_AWS, "aggregates", s);
 }
-rel("svc-github", "serving", "stage-push");
-rel("svc-amplify-hosting", "serving", "stage-build");
-rel("svc-amplify-hosting", "serving", "stage-deploy");
-rel("svc-github", "serving", "stage-promote");
+rel("svc-github", "serves", "stage-push");
+rel("svc-amplify-hosting", "serves", "stage-build");
+rel("svc-amplify-hosting", "serves", "stage-deploy");
+rel("svc-github", "serves", "stage-promote");
 
 /* People. */
 const actorName = anonymous ? "Platform operator" : (ask("git", ["config", "user.name"]) || "Platform operator");
-const ACTOR = el("operator", "BusinessActor", actorName,
+const ACTOR = el("operator", "Actor", actorName,
   anonymous ? "The person who operates the platform." : "The person who operates this workstation and this platform.");
-const ROLE = el("role-admin", "BusinessRole", "Platform administrator",
+const ROLE = el("role-admin", "Role", "Platform administrator",
   "Holds bp-admins: creates products and their Cognito groups, and is the only role that can write a product row.");
-rel(G_PEOPLE, "aggregation", ACTOR);
-rel(G_PEOPLE, "aggregation", ROLE);
-rel(ACTOR, "assignment", ROLE);
+rel(G_PEOPLE, "aggregates", ACTOR);
+rel(G_PEOPLE, "aggregates", ROLE);
+rel(ACTOR, "performs", ROLE);
 
 /* The product, and the relationship this model exists to state. */
 const PRODUCT = el("product-blueprinting", "Product", "blueprinting.dlab5.net",
-  "Engineering governance and architecture planning over an ArchiMate 3.2 model. A product ON this platform: it is built, deployed and verified by the pipeline above, and the platform knows nothing about what it does.");
-rel(G_PRODUCTS, "aggregation", PRODUCT);
+  "Engineering governance and architecture planning over a bp-core model. A product ON this platform: it is built, deployed and verified by the pipeline above, and the platform knows nothing about what it does.");
+rel(G_PRODUCTS, "aggregates", PRODUCT);
 
 const OFFERED = el("svc-blueprinting", "ApplicationService", "Blueprinting",
   "What the product offers its users: roadmaps, a technology radar, architecture views and document intake over one semantic model.");
-rel(PRODUCT, "composition", OFFERED);
+rel(PRODUCT, "composedOf", OFFERED);
 
 /* -- write ------------------------------------------------------------------ */
 

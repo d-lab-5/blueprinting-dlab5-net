@@ -53,7 +53,7 @@ const ITEMS = LAYERS_WITH_ELEMENTS.flatMap((layer) =>
  */
 const RELATIONS: Array<readonly [string, string]> = ITEMS.flatMap((item, index) => {
   const source = item.id as ElementTypeId;
-  const candidates = allowedTargets(source, "serving").filter(
+  const candidates = allowedTargets(source, "serves").filter(
     (candidate) => ELEMENTS[candidate].layer !== ELEMENTS[source].layer
   );
   if (candidates.length === 0) return [];
@@ -194,7 +194,7 @@ export function GuestLanding({ children }: { children: React.ReactNode }) {
               className="bp-guest__constellation"
               viewBox={`0 0 ${CONSTELLATION.width} ${CONSTELLATION.height}`}
               role="img"
-              aria-label={`The ArchiMate 3.2 metamodel: ${ITEMS.length} element types across ${CONSTELLATION.clusters.length} layers`}
+              aria-label={`The bp-core metamodel: ${ITEMS.length} element types across ${CONSTELLATION.clusters.length} layers`}
             >
               <defs>
                 {/* The scanner: a soft vertical band that sweeps the drawing,

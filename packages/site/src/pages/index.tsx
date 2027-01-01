@@ -55,8 +55,8 @@ const IndexPage: React.FC<PageProps> = () => {
               <dd>Groups you hold</dd>
             </div>
             <div className="bp-stat">
-              <dt>3.2</dt>
-              <dd>ArchiMate version</dd>
+              <dt>bp-core</dt>
+              <dd>Modelling language</dd>
             </div>
           </dl>
         </div>

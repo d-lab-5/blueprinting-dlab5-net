@@ -28,8 +28,8 @@ test("isoDate accepts a well-formed date and rejects anything else", () => {
 test("a work package realising a plateau directly is attributed to it", () => {
   const { plateauOf } = toScheduleGraph(
     model(
-      [el("wp", "WorkPackage"), el("p", "Plateau")],
-      [rel("r", "realization", "wp", "p")]
+      [el("wp", "WorkPackage"), el("p", "TargetState")],
+      [rel("r", "realizes", "wp", "p")]
     )
   );
   assert.equal(plateauOf.get("wp"), "p");
@@ -38,8 +38,8 @@ test("a work package realising a plateau directly is attributed to it", () => {
 test("a work package realising a deliverable inherits that deliverable's plateau", () => {
   const { plateauOf } = toScheduleGraph(
     model(
-      [el("wp", "WorkPackage"), el("d", "Deliverable"), el("p", "Plateau")],
-      [rel("r1", "realization", "wp", "d"), rel("r2", "realization", "d", "p")]
+      [el("wp", "WorkPackage"), el("d", "Deliverable"), el("p", "TargetState")],
+      [rel("r1", "realizes", "wp", "d"), rel("r2", "realizes", "d", "p")]
     )
   );
   assert.equal(plateauOf.get("wp"), "p", "WP -> Deliverable -> Plateau");
@@ -51,9 +51,9 @@ test("a plateau's end is the latest end among the work realising it", () => {
       [
         el("a", "WorkPackage", { startDate: "2026-01-05", endDate: "2026-01-10" }),
         el("b", "WorkPackage", { startDate: "2026-01-02", endDate: "2026-01-20" }),
-        el("p", "Plateau"),
+        el("p", "TargetState"),
       ],
-      [rel("r1", "realization", "a", "p"), rel("r2", "realization", "b", "p")]
+      [rel("r1", "realizes", "a", "p"), rel("r2", "realizes", "b", "p")]
     )
   );
   assert.deepEqual(dates.get("p"), {
@@ -67,8 +67,8 @@ test("a plateau's end is the latest end among the work realising it", () => {
 test("a work package with only a start still contributes, without looking finished", () => {
   const dates = derivePlateauDates(
     model(
-      [el("a", "WorkPackage", { startDate: "2026-03-01" }), el("p", "Plateau")],
-      [rel("r", "realization", "a", "p")]
+      [el("a", "WorkPackage", { startDate: "2026-03-01" }), el("p", "TargetState")],
+      [rel("r", "realizes", "a", "p")]
     )
   );
   // The plateau cannot be reached before the work begins, so the start counts;
@@ -78,13 +78,13 @@ test("a work package with only a start still contributes, without looking finish
 
 test("a plateau with nothing scheduled reports no date rather than a wrong one", () => {
   const dates = derivePlateauDates(
-    model([el("wp", "WorkPackage"), el("p", "Plateau")], [rel("r", "realization", "wp", "p")])
+    model([el("wp", "WorkPackage"), el("p", "TargetState")], [rel("r", "realizes", "wp", "p")])
   );
   assert.deepEqual(dates.get("p"), { from: 0, realisedBy: 1 });
 });
 
 test("a plateau nothing realises is still listed, as unscheduled", () => {
-  const dates = derivePlateauDates(model([el("p", "Plateau")]));
+  const dates = derivePlateauDates(model([el("p", "TargetState")]));
   assert.deepEqual(dates.get("p"), { from: 0, realisedBy: 0 });
 });
 
@@ -94,9 +94,9 @@ test("a malformed date is ignored rather than propagated", () => {
       [
         el("a", "WorkPackage", { startDate: "soon", endDate: "later" }),
         el("b", "WorkPackage", { startDate: "2026-05-01", endDate: "2026-05-09" }),
-        el("p", "Plateau"),
+        el("p", "TargetState"),
       ],
-      [rel("r1", "realization", "a", "p"), rel("r2", "realization", "b", "p")]
+      [rel("r1", "realizes", "a", "p"), rel("r2", "realizes", "b", "p")]
     )
   );
   assert.deepEqual(dates.get("p"), { start: "2026-05-01", end: "2026-05-09", from: 1, realisedBy: 2 });
@@ -107,8 +107,8 @@ test("sub-packages are linked to their parent by composition and aggregation", (
     model(
       [el("wp6", "WorkPackage"), el("wp61", "WorkPackage"), el("wp62", "WorkPackage")],
       [
-        rel("r1", "composition", "wp6", "wp61"),
-        rel("r2", "aggregation", "wp6", "wp62"),
+        rel("r1", "composedOf", "wp6", "wp61"),
+        rel("r2", "aggregates", "wp6", "wp62"),
       ]
     )
   );
@@ -120,7 +120,7 @@ test("only the first trigger of an element is kept", () => {
   const { predecessorOf } = toScheduleGraph(
     model(
       [el("a", "WorkPackage"), el("b", "WorkPackage"), el("c", "WorkPackage")],
-      [rel("r1", "triggering", "a", "c"), rel("r2", "triggering", "b", "c")]
+      [rel("r1", "triggers", "a", "c"), rel("r2", "triggers", "b", "c")]
     )
   );
   assert.equal(predecessorOf.get("c"), "a", "a fan-in collapses to one antecedent");
@@ -141,12 +141,12 @@ test("plateaus are ordered by when they are reached", () => {
   const order = orderedPlateaus(
     model(
       [
-        el("late", "Plateau"),
-        el("early", "Plateau"),
+        el("late", "TargetState"),
+        el("early", "TargetState"),
         el("w1", "WorkPackage", { startDate: "2026-03-01", endDate: "2026-03-05" }),
         el("w2", "WorkPackage", { startDate: "2026-01-01", endDate: "2026-01-05" }),
       ],
-      [rel("r1", "realization", "w1", "late"), rel("r2", "realization", "w2", "early")]
+      [rel("r1", "realizes", "w1", "late"), rel("r2", "realizes", "w2", "early")]
     )
   );
   assert.deepEqual(order.map((p) => p.id), ["early", "late"]);
@@ -159,11 +159,11 @@ test("a plateau nothing realises comes first — it is where the plan begins", (
   const order = orderedPlateaus(
     model(
       [
-        el("done", "Plateau"),
-        el("start", "Plateau"),
+        el("done", "TargetState"),
+        el("start", "TargetState"),
         el("w", "WorkPackage", { startDate: "2026-01-01", endDate: "2026-01-09" }),
       ],
-      [rel("r", "realization", "w", "done")]
+      [rel("r", "realizes", "w", "done")]
     )
   );
   assert.deepEqual(order.map((p) => p.id), ["start", "done"]);
@@ -173,14 +173,14 @@ test("a plateau whose work has no dates comes last — planned but unscheduled",
   const order = orderedPlateaus(
     model(
       [
-        el("unscheduled", "Plateau"),
-        el("dated", "Plateau"),
+        el("unscheduled", "TargetState"),
+        el("dated", "TargetState"),
         el("w1", "WorkPackage"),
         el("w2", "WorkPackage", { startDate: "2026-05-01", endDate: "2026-05-09" }),
       ],
       [
-        rel("r1", "realization", "w1", "unscheduled"),
-        rel("r2", "realization", "w2", "dated"),
+        rel("r1", "realizes", "w1", "unscheduled"),
+        rel("r2", "realizes", "w2", "dated"),
       ]
     )
   );
@@ -191,15 +191,15 @@ test("an unrealised plateau and an unscheduled one sit at opposite ends", () => 
   const order = orderedPlateaus(
     model(
       [
-        el("unscheduled", "Plateau"),
-        el("nothing", "Plateau"),
-        el("dated", "Plateau"),
+        el("unscheduled", "TargetState"),
+        el("nothing", "TargetState"),
+        el("dated", "TargetState"),
         el("w1", "WorkPackage"),
         el("w2", "WorkPackage", { startDate: "2026-05-01", endDate: "2026-05-09" }),
       ],
       [
-        rel("r1", "realization", "w1", "unscheduled"),
-        rel("r2", "realization", "w2", "dated"),
+        rel("r1", "realizes", "w1", "unscheduled"),
+        rel("r2", "realizes", "w2", "dated"),
       ]
     )
   );
