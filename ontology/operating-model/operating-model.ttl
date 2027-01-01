@@ -1,0 +1,301 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix om:      <https://blueprinting.dlab5.net/ns/om#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+
+# ============================================================
+# The operating model — the core of Blueprinting. ADR-0017.
+#
+# Which outcome work serves, who answers for it, what a team may
+# do alone, and how far each ontology has come.
+#
+# Used directly, not repeated here:
+#   prov:Person, prov:SoftwareAgent, prov:wasAssociatedWith,
+#   prov:used, prov:startedAtTime, prov:endedAtTime,
+#   prov:generatedAtTime           who did what, when, on what evidence
+#   org:Organization, org:OrganizationalUnit (a team), org:Membership,
+#   org:member, org:organization, org:role, org:Role
+#   dcat:Dataset (a published ontology version), dcat:version,
+#   dcat:landingPage               what a domain publishes, and where
+#   skos:Concept, skos:inScheme    closed lists
+#
+# This file never mentions bp-core, ArchiMate or a particular
+# domain. Every definition is written for Blueprinting.
+#
+# No rdfs:domain or rdfs:range: inference would relabel a wrong
+# object instead of refusing it (ADR-0016). Which thing a property
+# connects is stated in operating-model-shapes.ttl.
+# ============================================================
+
+<https://blueprinting.dlab5.net/ns/om>
+    a owl:Ontology ;
+    dcterms:title "Operating model: the core of Blueprinting"@en ;
+    dcterms:description "Outcomes, accountability, limits and the building of ontologies, for teams of people and software agents."@en ;
+    owl:versionInfo "0.1.0" ;
+    om:languageVersion "om/0.1" .
+
+# § The graph itself
+
+om:OperatingModel a owl:Class ;
+    rdfs:label "Operating model"@en ;
+    rdfs:comment "One graph that holds a whole outcome tree. It names the edition of this language it was written in, so a reader can refuse one it does not know."@en .
+
+om:languageVersion a owl:DatatypeProperty ;
+    rdfs:label "language version"@en ;
+    rdfs:comment "The edition of this language, for example \"om/0.1\"."@en .
+
+# § Tree
+
+om:ValueStream a owl:Class ;
+    rdfs:label "Value stream"@en ;
+    rdfs:comment "A node of the outcome tree: a lasting area of work that exists to achieve outcomes. It is not a sequence of stages."@en .
+
+om:parent a owl:ObjectProperty ;
+    rdfs:label "parent"@en ;
+    rdfs:comment "The value stream directly above this one. Only the root has none."@en .
+
+om:focus a owl:ObjectProperty ;
+    rdfs:label "focus"@en ;
+    rdfs:comment "What a value stream is mainly there for, from the list om:focuses."@en .
+
+om:dependsOn a owl:ObjectProperty ;
+    rdfs:label "depends on"@en ;
+    rdfs:comment "This value stream cannot reach its outcomes without the other one."@en .
+
+om:accountable a owl:ObjectProperty ;
+    rdfs:label "accountable person"@en ;
+    rdfs:comment "The one person who answers for a value stream, a team or a domain. Never a software agent. A team made of software agents only does not state one: it is the nearest accountable person in the tree."@en .
+
+om:status a owl:ObjectProperty ;
+    rdfs:label "status"@en ;
+    rdfs:comment "Where a value stream, an objective or a team stands."@en .
+
+# § Loop
+
+om:Objective a owl:Class ;
+    rdfs:label "Objective"@en ;
+    rdfs:comment "A change for a customer or user that a value stream wants to achieve."@en .
+
+om:objectiveOf a owl:ObjectProperty ;
+    rdfs:label "objective of"@en ;
+    rdfs:comment "The value stream that pursues this objective."@en .
+
+om:KeyResult a owl:Class ;
+    rdfs:label "Key result"@en ;
+    rdfs:comment "A number that shows whether an objective is being reached."@en .
+
+om:keyResultOf a owl:ObjectProperty ;
+    rdfs:label "key result of"@en ;
+    rdfs:comment "The objective this key result shows progress for."@en .
+
+om:measure a owl:DatatypeProperty ;
+    rdfs:label "measure"@en ;
+    rdfs:comment "What is counted, with its unit."@en .
+
+om:measureKind a owl:ObjectProperty ;
+    rdfs:label "measure kind"@en ;
+    rdfs:comment "Whether the number shows an outcome or only counts what was produced."@en .
+
+om:baseline a owl:DatatypeProperty ;
+    rdfs:label "baseline"@en ;
+    rdfs:comment "The value before the work began."@en .
+
+om:target a owl:DatatypeProperty ;
+    rdfs:label "target"@en ;
+    rdfs:comment "The value to be reached by the target date."@en .
+
+om:targetDate a owl:DatatypeProperty ;
+    rdfs:label "target date"@en ;
+    rdfs:comment "The day by which the target should be reached."@en .
+
+om:Cycle a owl:Class ;
+    rdfs:label "Cycle"@en ;
+    rdfs:comment "A period, shared by the whole tree, in which every key result should be measured at least once."@en .
+
+om:firstDay a owl:DatatypeProperty ;
+    rdfs:label "first day"@en ;
+    rdfs:comment "The day a cycle begins."@en .
+
+om:lastDay a owl:DatatypeProperty ;
+    rdfs:label "last day"@en ;
+    rdfs:comment "The last day that still belongs to a cycle."@en .
+
+om:Measurement a owl:Class ;
+    rdfs:label "Measurement"@en ;
+    rdfs:comment "One measured value of a key result. Its day is prov:generatedAtTime."@en .
+
+om:measures a owl:ObjectProperty ;
+    rdfs:label "measures"@en ;
+    rdfs:comment "The key result a measurement belongs to."@en .
+
+om:value a owl:DatatypeProperty ;
+    rdfs:label "value"@en ;
+    rdfs:comment "The measured number, in the unit of the key result."@en .
+
+om:OutcomeLoop a owl:Class ;
+    rdfs:label "Outcome loop"@en ;
+    rdfs:comment "The standing cycle of one value stream in which work produces outputs, results are measured, and the next work is chosen. It has no end. A piece of delivery work with a start and an end is an output inside it."@en .
+
+om:loopOf a owl:ObjectProperty ;
+    rdfs:label "loop of"@en ;
+    rdfs:comment "The value stream an outcome loop keeps running for."@en .
+
+om:Step a owl:Class ;
+    rdfs:label "Step"@en ;
+    rdfs:comment "A place in an outcome loop that outputs pass through."@en .
+
+om:stepOf a owl:ObjectProperty ;
+    rdfs:label "step of"@en ;
+    rdfs:comment "The outcome loop a step belongs to."@en .
+
+om:Output a owl:Class ;
+    rdfs:label "Output"@en ;
+    rdfs:comment "Something a loop produces, planned or finished."@en .
+
+om:outputOf a owl:ObjectProperty ;
+    rdfs:label "output of"@en ;
+    rdfs:comment "The outcome loop that produces this output."@en .
+
+om:serves a owl:ObjectProperty ;
+    rdfs:label "serves"@en ;
+    rdfs:comment "The key result an output should move. An output without one may be stored; it shows up as work that serves no outcome."@en .
+
+om:Wait a owl:Class ;
+    rdfs:label "Wait"@en ;
+    rdfs:comment "A time in which an output stood still at a step. It starts at prov:startedAtTime and is open until it has a prov:endedAtTime."@en .
+
+om:waitOf a owl:ObjectProperty ;
+    rdfs:label "wait of"@en ;
+    rdfs:comment "The output that stands still."@en .
+
+om:atStep a owl:ObjectProperty ;
+    rdfs:label "at step"@en ;
+    rdfs:comment "The step where it stands still."@en .
+
+om:waitsFor a owl:ObjectProperty ;
+    rdfs:label "waits for"@en ;
+    rdfs:comment "The person or software agent who has to act next."@en .
+
+# § Teams and control
+
+om:worksOn a owl:ObjectProperty ;
+    rdfs:label "works on"@en ;
+    rdfs:comment "The value stream a team belongs to."@en .
+
+om:pursues a owl:ObjectProperty ;
+    rdfs:label "pursues"@en ;
+    rdfs:comment "An objective a team works towards."@en .
+
+om:reviewDue a owl:DatatypeProperty ;
+    rdfs:label "review due"@en ;
+    rdfs:comment "The day by which a person looks again at whether a team should go on as it is."@en .
+
+om:AutonomyLimit a owl:Class ;
+    rdfs:label "Autonomy limit"@en ;
+    rdfs:comment "Everything a team may do without asking a person. What is not listed is not allowed."@en .
+
+om:limitOf a owl:ObjectProperty ;
+    rdfs:label "limit of"@en ;
+    rdfs:comment "The team an autonomy limit applies to."@en .
+
+om:allows a owl:ObjectProperty ;
+    rdfs:label "allows"@en ;
+    rdfs:comment "An action from the list om:actions that the team may do alone."@en .
+
+om:Decision a owl:Class ;
+    rdfs:label "Decision"@en ;
+    rdfs:comment "A person's yes or no to one thing. The person is prov:wasAssociatedWith, the time prov:endedAtTime, the evidence prov:used."@en .
+
+om:decidesOn a owl:ObjectProperty ;
+    rdfs:label "decides on"@en ;
+    rdfs:comment "The autonomy limit or ontology version a decision is about."@en .
+
+om:verdict a owl:ObjectProperty ;
+    rdfs:label "verdict"@en ;
+    rdfs:comment "Approved or rejected."@en .
+
+om:Evidence a owl:Class ;
+    rdfs:label "Evidence"@en ;
+    rdfs:comment "A record a decision rests on, such as the result of a rehearsal."@en .
+
+# § Domains and the building method
+
+om:Domain a owl:Class ;
+    rdfs:label "Domain"@en ;
+    rdfs:comment "A field of knowledge that keeps its own ontology, graph, releases and approvals. It is registered here, never contained here."@en .
+
+om:contributesTo a owl:ObjectProperty ;
+    rdfs:label "contributes to"@en ;
+    rdfs:comment "The value stream whose outcomes a domain serves."@en .
+
+om:usesVersion a owl:ObjectProperty ;
+    rdfs:label "uses version"@en ;
+    rdfs:comment "The ontology version a domain works with today."@en .
+
+om:digest a owl:DatatypeProperty ;
+    rdfs:label "digest"@en ;
+    rdfs:comment "SHA-256 of the released file. An approval holds for these bytes only."@en .
+
+om:MethodRecord a owl:Class ;
+    rdfs:label "Method record"@en ;
+    rdfs:comment "The result of one step of the building method for one ontology version. Who did it is prov:wasAttributedTo, when is prov:generatedAtTime."@en .
+
+om:recordOf a owl:ObjectProperty ;
+    rdfs:label "record of"@en ;
+    rdfs:comment "The ontology version a method record is about."@en .
+
+om:methodStep a owl:ObjectProperty ;
+    rdfs:label "method step"@en ;
+    rdfs:comment "The step of the building method, from the list om:methodSteps."@en .
+
+om:result a owl:ObjectProperty ;
+    rdfs:label "result"@en ;
+    rdfs:comment "Passed or failed."@en .
+
+# § Lists
+
+om:focuses a skos:ConceptScheme ; rdfs:label "Focus of a value stream"@en .
+om:Core           a skos:Concept ; skos:inScheme om:focuses ; skos:prefLabel "Core"@en ;           skos:definition "Runs and improves what customers rely on today."@en .
+om:Platform       a skos:Concept ; skos:inScheme om:focuses ; skos:prefLabel "Platform"@en ;       skos:definition "Makes the other value streams faster or safer."@en .
+om:Incubation     a skos:Concept ; skos:inScheme om:focuses ; skos:prefLabel "Incubation"@en ;     skos:definition "Finds out whether something new is worth building."@en .
+om:Transformation a skos:Concept ; skos:inScheme om:focuses ; skos:prefLabel "Transformation"@en ; skos:definition "Moves an existing business to a new way of working."@en .
+
+om:statuses a skos:ConceptScheme ; rdfs:label "Status"@en .
+om:Draft       a skos:Concept ; skos:inScheme om:statuses ; skos:prefLabel "Draft"@en ;        skos:definition "Being prepared. Gaps are allowed."@en .
+om:Active      a skos:Concept ; skos:inScheme om:statuses ; skos:prefLabel "Active"@en ;       skos:definition "In force, for a value stream or an objective."@en .
+om:Proposing   a skos:Concept ; skos:inScheme om:statuses ; skos:prefLabel "Proposing"@en ;    skos:definition "A team that works within its limit and proposes the rest to a person."@en .
+om:ActingAlone a skos:Concept ; skos:inScheme om:statuses ; skos:prefLabel "Acting alone"@en ; skos:definition "A team that changes live systems without asking. Refused until approvals exist in Blueprinting."@en .
+om:Retired     a skos:Concept ; skos:inScheme om:statuses ; skos:prefLabel "Retired"@en ;      skos:definition "No longer in force, kept for the record."@en .
+
+om:measureKinds a skos:ConceptScheme ; rdfs:label "Measure kind"@en .
+om:OutcomeMeasure a skos:Concept ; skos:inScheme om:measureKinds ; skos:prefLabel "Outcome"@en ; skos:definition "Shows a change for a customer or user."@en .
+om:OutputMeasure  a skos:Concept ; skos:inScheme om:measureKinds ; skos:prefLabel "Output"@en ;  skos:definition "Only counts what was produced, such as documents or changes."@en .
+
+# None of these changes a live system. An action that does is a new
+# term, and a decision of its own.
+om:actions a skos:ConceptScheme ; rdfs:label "Actions a team may do alone"@en .
+om:Read     a skos:Concept ; skos:inScheme om:actions ; skos:prefLabel "Read"@en ;     skos:definition "Look at the systems and graphs the team works with."@en .
+om:Compare  a skos:Concept ; skos:inScheme om:actions ; skos:prefLabel "Compare"@en ;  skos:definition "Check one source against another and record the differences."@en .
+om:Prepare  a skos:Concept ; skos:inScheme om:actions ; skos:prefLabel "Prepare"@en ;  skos:definition "Write something that has no effect until a person accepts it."@en .
+om:Rehearse a skos:Concept ; skos:inScheme om:actions ; skos:prefLabel "Rehearse"@en ; skos:definition "Try a change where it cannot reach a live system."@en .
+om:Propose  a skos:Concept ; skos:inScheme om:actions ; skos:prefLabel "Propose"@en ;  skos:definition "Put a change in front of a person for a decision."@en .
+
+om:verdicts a skos:ConceptScheme ; rdfs:label "Verdict"@en .
+om:Approved a skos:Concept ; skos:inScheme om:verdicts ; skos:prefLabel "Approved"@en .
+om:Rejected a skos:Concept ; skos:inScheme om:verdicts ; skos:prefLabel "Rejected"@en .
+
+om:results a skos:ConceptScheme ; rdfs:label "Result of a method step"@en .
+om:Passed a skos:Concept ; skos:inScheme om:results ; skos:prefLabel "Passed"@en .
+om:Failed a skos:Concept ; skos:inScheme om:results ; skos:prefLabel "Failed"@en .
+
+# Approval is not a step here: it is an om:Decision by a person.
+om:methodSteps a skos:ConceptScheme ; rdfs:label "Steps of the building method"@en .
+om:QuestionStep a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "1" ; skos:prefLabel "Questions"@en ; skos:definition "The questions the graph must answer are written down."@en .
+om:TermsStep    a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "2" ; skos:prefLabel "Terms"@en ;     skos:definition "Public terms are chosen, and own terms defined for the gaps."@en .
+om:RulesStep    a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "3" ; skos:prefLabel "Rules"@en ;     skos:definition "What the graph must refuse is written as shapes."@en .
+om:ExampleStep  a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "4" ; skos:prefLabel "Example"@en ;   skos:definition "An invented example passes every rule."@en .
+om:TestStep     a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "5" ; skos:prefLabel "Test"@en ;      skos:definition "Every question is answered and every wrong example refused."@en .
+om:ReleaseStep  a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "6" ; skos:prefLabel "Release"@en ;   skos:definition "The approved bytes are published under a version number."@en .
+om:LearnStep    a skos:Concept ; skos:inScheme om:methodSteps ; skos:notation "7" ; skos:prefLabel "Learn"@en ;     skos:definition "Real use is compared with the questions, and the next version is chosen."@en .

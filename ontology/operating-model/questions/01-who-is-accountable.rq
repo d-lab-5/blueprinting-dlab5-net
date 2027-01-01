@@ -1,0 +1,24 @@
+# Who is the accountable person for each value stream, and for each agent-only team?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?kind ?name ?person WHERE {
+  {
+    ?x a om:ValueStream ; rdfs:label ?name . BIND("value stream" AS ?kind)
+    OPTIONAL { ?x om:accountable/rdfs:label ?person }
+  } UNION {
+    ?x a org:OrganizationalUnit ; rdfs:label ?name ; om:worksOn ?stream . BIND("agent-only team" AS ?kind)
+    FILTER EXISTS { ?m org:organization ?x ; org:member ?agent . ?agent a prov:SoftwareAgent }
+    FILTER NOT EXISTS { ?m2 org:organization ?x ; org:member ?human . ?human a prov:Person }
+    # The nearest value stream upwards that has an accountable person.
+    OPTIONAL {
+      ?stream om:parent* ?up . ?up om:accountable/rdfs:label ?person .
+      FILTER NOT EXISTS { ?stream om:parent* ?nearer . ?nearer om:parent+ ?up ; om:accountable ?other }
+    }
+  }
+} ORDER BY DESC(?kind) ?name

@@ -1,0 +1,14 @@
+# What waits for a person, for whom, and since when?
+PREFIX om:   <https://blueprinting.dlab5.net/ns/om#>
+PREFIX org:  <http://www.w3.org/ns/org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?output ?step ?person ?since WHERE {
+  ?w a om:Wait ; om:waitOf/rdfs:label ?output ; om:atStep/rdfs:label ?step ; om:waitsFor ?p ; prov:startedAtTime ?since .
+  ?p a prov:Person ; rdfs:label ?person .
+  FILTER NOT EXISTS { ?w prov:endedAtTime ?end }
+} ORDER BY ?since

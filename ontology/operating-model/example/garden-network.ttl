@@ -1,0 +1,122 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix ex:   <https://example.org/om/> .
+@prefix om:   <https://blueprinting.dlab5.net/ns/om#> .
+@prefix org:  <http://www.w3.org/ns/org#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# An invented network of community gardens. Every person, team and
+# number is made up. Ids are opaque: a name can change, an id cannot.
+
+ex:n000 a om:OperatingModel ; om:languageVersion "om/0.1" .
+
+# § People, agents, roles
+ex:n001 a prov:Person ;        rdfs:label "Mira Example" .
+ex:n002 a prov:Person ;        rdfs:label "Tomas Example" .
+ex:n003 a prov:SoftwareAgent ; rdfs:label "Listing assistant" .
+ex:n004 a prov:SoftwareAgent ; rdfs:label "Catalogue checker" .
+ex:n005 a org:Role ; rdfs:label "Lead" .
+ex:n006 a org:Role ; rdfs:label "Drafter" .
+ex:n007 a org:Role ; rdfs:label "Checker" .
+
+# § Tree
+ex:n010 a om:ValueStream ; rdfs:label "Garden network" ;
+    om:focus om:Core ; om:status om:Active ; om:accountable ex:n001 .
+ex:n011 a om:ValueStream ; rdfs:label "Seed exchange" ; om:parent ex:n010 ;
+    om:focus om:Transformation ; om:status om:Active ; om:accountable ex:n001 ; om:dependsOn ex:n012 .
+ex:n012 a om:ValueStream ; rdfs:label "Shared tools" ; om:parent ex:n010 ;
+    om:focus om:Platform ; om:status om:Active ; om:accountable ex:n002 .
+ex:n013 a om:ValueStream ; rdfs:label "Plant advice" ; om:parent ex:n010 ;
+    om:focus om:Incubation ; om:status om:Draft ; om:dependsOn ex:n011 , ex:n012 .
+
+# § Objectives and key results
+ex:n020 a om:Objective ; rdfs:label "Gardens last" ; om:objectiveOf ex:n010 ; om:status om:Active .
+ex:n021 a om:Objective ; rdfs:label "Growers swap seeds without help" ; om:objectiveOf ex:n011 ; om:status om:Active .
+ex:n022 a om:Objective ; rdfs:label "A tool is there when it is needed" ; om:objectiveOf ex:n012 ; om:status om:Active .
+ex:n023 a om:Objective ; rdfs:label "Beginners keep their first plants alive" ; om:objectiveOf ex:n013 ; om:status om:Draft .
+
+ex:n030 a om:KeyResult ; rdfs:label "Gardens still active" ; om:keyResultOf ex:n020 ;
+    om:measure "Gardens active two years after opening" ; om:measureKind om:OutcomeMeasure ;
+    om:baseline 30.0 ; om:target 45.0 ; om:targetDate "2027-12-31"^^xsd:date .
+ex:n031 a om:KeyResult ; rdfs:label "Returning growers" ; om:keyResultOf ex:n021 ;
+    om:measure "Growers who swap a second time within a season" ; om:measureKind om:OutcomeMeasure ;
+    om:baseline 12.0 ; om:target 40.0 ; om:targetDate "2027-10-31"^^xsd:date .
+ex:n032 a om:KeyResult ; rdfs:label "Listings written" ; om:keyResultOf ex:n021 ;
+    om:measure "Seed listings published per month" ; om:measureKind om:OutputMeasure ;
+    om:baseline 20.0 ; om:target 60.0 ; om:targetDate "2027-10-31"^^xsd:date .
+ex:n033 a om:KeyResult ; rdfs:label "Waiting time for a tool" ; om:keyResultOf ex:n022 ;
+    om:measure "Hours from request to hand-over" ; om:measureKind om:OutcomeMeasure ;
+    om:baseline 48.0 ; om:target 8.0 ; om:targetDate "2027-09-30"^^xsd:date .
+ex:n034 a om:KeyResult ; rdfs:label "First plants alive" ; om:keyResultOf ex:n023 ;
+    om:measure "Share of first plants alive after eight weeks" ; om:measureKind om:OutcomeMeasure .
+
+ex:n040 a om:Cycle ; rdfs:label "Spring 2027" ;
+    om:firstDay "2027-01-01"^^xsd:date ; om:lastDay "2027-03-31"^^xsd:date .
+ex:n041 a om:Measurement ; om:measures ex:n030 ; om:value 31.0 ; prov:generatedAtTime "2027-01-31T09:00:00Z"^^xsd:dateTime .
+ex:n042 a om:Measurement ; om:measures ex:n031 ; om:value 18.0 ; prov:generatedAtTime "2027-02-01T09:00:00Z"^^xsd:dateTime .
+ex:n043 a om:Measurement ; om:measures ex:n032 ; om:value 35.0 ; prov:generatedAtTime "2027-02-01T09:00:00Z"^^xsd:dateTime .
+# Before the current cycle, so n033 counts as not measured.
+ex:n044 a om:Measurement ; om:measures ex:n033 ; om:value 44.0 ; prov:generatedAtTime "2026-11-30T09:00:00Z"^^xsd:dateTime .
+
+# § The loop of the seed exchange
+ex:n050 a om:OutcomeLoop ; rdfs:label "Seed exchange loop" ; om:loopOf ex:n011 .
+ex:n051 a om:Step ; rdfs:label "Draft" ;   om:stepOf ex:n050 .
+ex:n052 a om:Step ; rdfs:label "Check" ;   om:stepOf ex:n050 .
+ex:n053 a om:Step ; rdfs:label "Approve" ; om:stepOf ex:n050 .
+
+ex:n060 a om:Output ; rdfs:label "Swap-day calendar" ;       om:outputOf ex:n050 ; om:serves ex:n031 .
+ex:n061 a om:Output ; rdfs:label "Photo check for listings" ; om:outputOf ex:n050 ; om:serves ex:n031 , ex:n032 .
+ex:n062 a om:Output ; rdfs:label "Printed brochure" ;        om:outputOf ex:n050 .
+
+ex:n070 a om:Wait ; om:waitOf ex:n061 ; om:atStep ex:n052 ; om:waitsFor ex:n004 ;
+    prov:startedAtTime "2027-01-08T08:00:00Z"^^xsd:dateTime ; prov:endedAtTime "2027-01-10T08:00:00Z"^^xsd:dateTime .
+ex:n071 a om:Wait ; om:waitOf ex:n061 ; om:atStep ex:n053 ; om:waitsFor ex:n001 ;
+    prov:startedAtTime "2027-01-10T08:00:00Z"^^xsd:dateTime ; prov:endedAtTime "2027-01-20T08:00:00Z"^^xsd:dateTime .
+ex:n072 a om:Wait ; om:waitOf ex:n060 ; om:atStep ex:n053 ; om:waitsFor ex:n001 ;
+    prov:startedAtTime "2027-02-03T08:00:00Z"^^xsd:dateTime .
+ex:n073 a om:Wait ; om:waitOf ex:n062 ; om:atStep ex:n052 ; om:waitsFor ex:n004 ;
+    prov:startedAtTime "2027-02-12T08:00:00Z"^^xsd:dateTime .
+
+# § Teams
+# A person and an agent together.
+ex:n080 a org:OrganizationalUnit ; rdfs:label "Seed exchange team" ; om:worksOn ex:n011 ;
+    om:status om:Proposing ; om:accountable ex:n001 ; om:pursues ex:n021 ; om:reviewDue "2027-01-31"^^xsd:date .
+ex:n081 a org:Membership ; org:organization ex:n080 ; org:member ex:n001 ; org:role ex:n005 .
+ex:n082 a org:Membership ; org:organization ex:n080 ; org:member ex:n003 ; org:role ex:n006 .
+# Software agents only: accountable is whoever the tree gives.
+ex:n083 a org:OrganizationalUnit ; rdfs:label "Catalogue check" ; om:worksOn ex:n012 ;
+    om:status om:Proposing ; om:pursues ex:n022 ; om:reviewDue "2027-06-30"^^xsd:date .
+ex:n084 a org:Membership ; org:organization ex:n083 ; org:member ex:n004 ; org:role ex:n007 .
+# A draft with gaps, which is allowed.
+ex:n085 a org:OrganizationalUnit ; rdfs:label "Plant advice team" ; om:worksOn ex:n013 ;
+    om:status om:Draft ; om:accountable ex:n002 .
+
+ex:n090 a om:AutonomyLimit ; om:limitOf ex:n080 ; om:allows om:Read , om:Prepare , om:Propose .
+ex:n091 a om:AutonomyLimit ; om:limitOf ex:n083 ; om:allows om:Read , om:Compare .
+ex:n092 a om:Evidence ; rdfs:label "Ten listings drafted and read by a person" ; prov:generatedAtTime "2026-12-10T10:00:00Z"^^xsd:dateTime .
+ex:n093 a om:Evidence ; rdfs:label "Thirty days of checks without a false alarm" ; prov:generatedAtTime "2026-12-15T10:00:00Z"^^xsd:dateTime .
+ex:n094 a om:Decision ; om:decidesOn ex:n090 ; om:verdict om:Approved ; prov:wasAssociatedWith ex:n001 ;
+    prov:used ex:n092 ; prov:endedAtTime "2026-12-12T10:00:00Z"^^xsd:dateTime .
+ex:n095 a om:Decision ; om:decidesOn ex:n091 ; om:verdict om:Approved ; prov:wasAssociatedWith ex:n002 ;
+    prov:used ex:n093 ; prov:endedAtTime "2026-12-16T10:00:00Z"^^xsd:dateTime .
+
+# § An independent domain, registered here and kept elsewhere
+ex:n100 a om:Domain ; rdfs:label "Seed catalogue" ; om:contributesTo ex:n011 ; om:accountable ex:n002 ;
+    om:usesVersion ex:n101 ; dcat:landingPage <https://example.org/seed-catalogue> .
+ex:n101 a dcat:Dataset ; rdfs:label "Seed ontology" ; dcat:version "0.2.0" ;
+    om:digest "0000000000000000000000000000000000000000000000000000000000000001" .
+ex:n102 a om:MethodRecord ; om:recordOf ex:n101 ; om:methodStep om:QuestionStep ; om:result om:Passed ;
+    prov:wasAttributedTo ex:n002 ; prov:generatedAtTime "2027-01-05T10:00:00Z"^^xsd:dateTime .
+ex:n103 a om:MethodRecord ; om:recordOf ex:n101 ; om:methodStep om:TermsStep ; om:result om:Passed ;
+    prov:wasAttributedTo ex:n003 ; prov:generatedAtTime "2027-01-06T10:00:00Z"^^xsd:dateTime .
+ex:n104 a om:MethodRecord ; om:recordOf ex:n101 ; om:methodStep om:RulesStep ; om:result om:Passed ;
+    prov:wasAttributedTo ex:n003 ; prov:generatedAtTime "2027-01-07T10:00:00Z"^^xsd:dateTime .
+ex:n105 a om:MethodRecord ; om:recordOf ex:n101 ; om:methodStep om:ExampleStep ; om:result om:Passed ;
+    prov:wasAttributedTo ex:n003 ; prov:generatedAtTime "2027-01-08T10:00:00Z"^^xsd:dateTime .
+# Used although a check failed: the domain decides, the gap stays visible.
+ex:n106 a om:MethodRecord ; om:recordOf ex:n101 ; om:methodStep om:TestStep ; om:result om:Failed ;
+    prov:wasAttributedTo ex:n004 ; prov:generatedAtTime "2027-01-09T10:00:00Z"^^xsd:dateTime .
+ex:n107 a om:Evidence ; rdfs:label "Test report with one open question" ; prov:generatedAtTime "2027-01-09T11:00:00Z"^^xsd:dateTime .
+ex:n108 a om:Decision ; om:decidesOn ex:n101 ; om:verdict om:Approved ; prov:wasAssociatedWith ex:n002 ;
+    prov:used ex:n107 ; prov:endedAtTime "2027-01-10T10:00:00Z"^^xsd:dateTime .

@@ -1,0 +1,350 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix om:   <https://blueprinting.dlab5.net/ns/om#> .
+@prefix org:  <http://www.w3.org/ns/org#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ============================================================
+# What an operating-model graph may say. ADR-0017.
+#
+# Separate from bp-core-shapes.ttl on purpose: the metamodel
+# generator reads that file in one fixed form and fails on any
+# other.
+#
+# Each rule has one message, and verify:operating-model demands at
+# least one wrong example for every message. Only om:NoCycleShape
+# needs SPARQL. No inference is used.
+# ============================================================
+
+<https://blueprinting.dlab5.net/ns/om-shapes>
+    a owl:Ontology ;
+    rdfs:label "Operating model shapes"@en ;
+    owl:versionInfo "0.1.0" .
+
+# § Building blocks (no target of their own)
+
+om:APerson a sh:NodeShape ;
+    sh:class prov:Person ;
+    sh:not [ sh:class prov:SoftwareAgent ] .
+
+om:AnAgent a sh:NodeShape ;
+    sh:xone ( [ sh:class prov:Person ] [ sh:class prov:SoftwareAgent ] ) .
+
+om:HasStatusActive a sh:NodeShape ;
+    sh:property [ sh:path om:status ; sh:hasValue om:Active ] .
+
+om:HasStatusProposing a sh:NodeShape ;
+    sh:property [ sh:path om:status ; sh:hasValue om:Proposing ] .
+
+om:HasAPersonInTheTeam a sh:NodeShape ;
+    sh:property [
+        sh:path ( [ sh:inversePath org:organization ] org:member ) ;
+        sh:qualifiedValueShape om:APerson ; sh:qualifiedMinCount 1 ] .
+
+om:ACompleteKeyResult a sh:NodeShape ;
+    sh:property [ sh:path om:measure ;    sh:minCount 1 ] ;
+    sh:property [ sh:path om:baseline ;   sh:minCount 1 ] ;
+    sh:property [ sh:path om:target ;     sh:minCount 1 ] ;
+    sh:property [ sh:path om:targetDate ; sh:minCount 1 ] .
+
+om:AnApproval a sh:NodeShape ;
+    sh:class om:Decision ;
+    sh:property [ sh:path om:verdict ; sh:hasValue om:Approved ] .
+
+# § The graph
+
+om:GraphShape a sh:NodeShape ;
+    sh:targetNode om:OperatingModel ;
+    sh:property [
+        sh:path [ sh:inversePath rdf:type ] ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A graph must declare itself once as an operating model." ] .
+
+om:GraphVersionShape a sh:NodeShape ;
+    sh:targetClass om:OperatingModel ;
+    sh:property [
+        sh:path om:languageVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "om/0.1" ) ;
+        sh:message "A graph must name a language version this rule set knows." ] .
+
+# Rules are chosen by type, so a thing without a known type would
+# escape all of them.
+om:KnownTypeShape a sh:NodeShape ;
+    sh:targetSubjectsOf om:parent , om:focus , om:dependsOn , om:accountable , om:status ,
+        om:objectiveOf , om:keyResultOf , om:measure , om:measureKind , om:baseline , om:target ,
+        om:targetDate , om:firstDay , om:lastDay , om:measures , om:value , om:loopOf , om:stepOf ,
+        om:outputOf , om:serves , om:waitOf , om:atStep , om:waitsFor , om:worksOn , om:pursues ,
+        om:reviewDue , om:limitOf , om:allows , om:decidesOn , om:verdict , om:contributesTo ,
+        om:usesVersion , om:digest , om:recordOf , om:methodStep , om:result ,
+        org:member , org:organization , org:role ;
+    sh:property [
+        sh:path rdf:type ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( om:ValueStream om:Objective om:KeyResult om:Cycle om:Measurement om:OutcomeLoop
+                om:Step om:Output om:Wait om:AutonomyLimit om:Decision om:Domain om:MethodRecord
+                org:OrganizationalUnit org:Membership dcat:Dataset ) ;
+        sh:message "Anything described with these terms must have exactly one known type." ] .
+
+om:NameShape a sh:NodeShape ;
+    sh:targetClass om:ValueStream , om:Objective , om:KeyResult , om:OutcomeLoop , om:Step , om:Output ,
+        om:Cycle , om:Domain , om:Evidence , org:OrganizationalUnit , org:Role , prov:Person , prov:SoftwareAgent ;
+    sh:property [
+        sh:path rdfs:label ; sh:minCount 1 ;
+        sh:message "Everything a person reads about needs a name." ] .
+
+# § Tree
+
+om:OneRootShape a sh:NodeShape ;
+    sh:targetNode om:ValueStream ;
+    sh:property [
+        sh:path [ sh:inversePath rdf:type ] ;
+        sh:qualifiedValueShape [ sh:property [ sh:path om:parent ; sh:maxCount 0 ] ] ;
+        sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ;
+        sh:message "A tree has exactly one value stream without a parent." ] .
+
+om:ValueStreamShape a sh:NodeShape ;
+    sh:targetClass om:ValueStream ;
+    sh:property [
+        sh:path om:parent ; sh:maxCount 1 ; sh:class om:ValueStream ;
+        sh:message "A value stream has at most one parent, and it is a value stream." ] ;
+    sh:property [
+        sh:path om:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:Draft om:Active om:Retired ) ;
+        sh:message "A value stream is draft, active or retired." ] ;
+    sh:property [
+        sh:path om:focus ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( om:Core om:Platform om:Incubation om:Transformation ) ;
+        sh:message "A value stream has one focus from the list." ] ;
+    sh:property [
+        sh:path om:dependsOn ; sh:class om:ValueStream ;
+        sh:message "A value stream depends on value streams, nothing else." ] .
+
+om:NoCycleShape a sh:NodeShape ;
+    sh:targetClass om:ValueStream ;
+    sh:sparql [
+        sh:message "A value stream must not be its own ancestor." ;
+        sh:select """
+            SELECT $this WHERE { $this <https://blueprinting.dlab5.net/ns/om#parent>+ $this }
+        """ ] .
+
+# § Accountability
+
+om:AccountableShape a sh:NodeShape ;
+    sh:targetSubjectsOf om:accountable ;
+    sh:property [
+        sh:path om:accountable ; sh:maxCount 1 ; sh:node om:APerson ;
+        sh:message "Accountable is one person, never a software agent." ] .
+
+om:ActiveStreamAccountableShape a sh:NodeShape ;
+    sh:targetClass om:ValueStream ;
+    sh:message "An active value stream needs an accountable person." ;
+    sh:or ( [ sh:not om:HasStatusActive ] [ sh:property [ sh:path om:accountable ; sh:minCount 1 ] ] ) .
+
+om:HybridTeamAccountableShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team with people in it needs an accountable person." ;
+    sh:or ( [ sh:not om:HasStatusProposing ] [ sh:not om:HasAPersonInTheTeam ]
+            [ sh:property [ sh:path om:accountable ; sh:minCount 1 ] ] ) .
+
+om:AgentTeamAccountableShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team of software agents states no accountable person; the tree above it must give one." ;
+    sh:or ( [ sh:not om:HasStatusProposing ] om:HasAPersonInTheTeam
+            [ sh:property [ sh:path om:accountable ; sh:maxCount 0 ] ;
+              sh:property [ sh:path ( om:worksOn [ sh:zeroOrMorePath om:parent ] om:accountable ) ; sh:minCount 1 ] ] ) .
+
+# § Loop
+
+om:ObjectiveShape a sh:NodeShape ;
+    sh:targetClass om:Objective ;
+    sh:property [
+        sh:path om:objectiveOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:ValueStream ;
+        sh:message "An objective belongs to one value stream." ] ;
+    sh:property [
+        sh:path om:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:Draft om:Active om:Retired ) ;
+        sh:message "An objective is draft, active or retired." ] .
+
+om:ActiveObjectiveShape a sh:NodeShape ;
+    sh:targetClass om:Objective ;
+    sh:message "An active objective needs a key result with measure, baseline, target and date." ;
+    sh:or ( [ sh:not om:HasStatusActive ]
+            [ sh:property [ sh:path [ sh:inversePath om:keyResultOf ] ;
+                            sh:qualifiedValueShape om:ACompleteKeyResult ; sh:qualifiedMinCount 1 ] ] ) .
+
+om:KeyResultShape a sh:NodeShape ;
+    sh:targetClass om:KeyResult ;
+    sh:property [
+        sh:path om:keyResultOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:Objective ;
+        sh:message "A key result belongs to one objective." ] ;
+    sh:property [
+        sh:path om:measureKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:OutcomeMeasure om:OutputMeasure ) ;
+        sh:message "A key result says whether it measures an outcome or an output." ] ;
+    sh:property [ sh:path om:measure ;    sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "A measure is one text." ] ;
+    sh:property [ sh:path om:baseline ;   sh:maxCount 1 ; sh:datatype xsd:decimal ;
+        sh:message "A baseline is one decimal number." ] ;
+    sh:property [ sh:path om:target ;     sh:maxCount 1 ; sh:datatype xsd:decimal ;
+        sh:message "A target is one decimal number." ] ;
+    sh:property [ sh:path om:targetDate ; sh:maxCount 1 ; sh:datatype xsd:date ;
+        sh:message "A target date is one day." ] .
+
+# A warning: reported, never refused.
+om:OutputMeasureWarning a sh:NodeShape ;
+    sh:targetClass om:KeyResult ;
+    sh:property [
+        sh:path om:measureKind ; sh:not [ sh:hasValue om:OutputMeasure ] ; sh:severity sh:Warning ;
+        sh:message "This key result only counts output." ] .
+
+om:CycleShape a sh:NodeShape ;
+    sh:targetClass om:Cycle ;
+    sh:property [ sh:path om:firstDay ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ; sh:lessThanOrEquals om:lastDay ;
+        sh:message "A cycle has one first day, not after its last day." ] ;
+    sh:property [ sh:path om:lastDay ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ;
+        sh:message "A cycle has one last day." ] .
+
+om:MeasurementShape a sh:NodeShape ;
+    sh:targetClass om:Measurement ;
+    sh:property [ sh:path om:measures ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:KeyResult ;
+        sh:message "A measurement belongs to one key result." ] ;
+    sh:property [ sh:path om:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+        sh:message "A measurement has one decimal value." ] .
+
+om:LoopShape a sh:NodeShape ;
+    sh:targetClass om:OutcomeLoop ;
+    sh:property [ sh:path om:loopOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:ValueStream ;
+        sh:message "An outcome loop belongs to one value stream." ] .
+
+om:StepShape a sh:NodeShape ;
+    sh:targetClass om:Step ;
+    sh:property [ sh:path om:stepOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:OutcomeLoop ;
+        sh:message "A step belongs to one outcome loop." ] .
+
+om:OutputShape a sh:NodeShape ;
+    sh:targetClass om:Output ;
+    sh:property [ sh:path om:outputOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:OutcomeLoop ;
+        sh:message "An output belongs to one outcome loop." ] ;
+    sh:property [ sh:path om:serves ; sh:class om:KeyResult ;
+        sh:message "An output serves key results, nothing else." ] .
+
+om:WaitShape a sh:NodeShape ;
+    sh:targetClass om:Wait ;
+    sh:property [ sh:path om:waitOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:Output ;
+        sh:message "A wait is about one output." ] ;
+    sh:property [ sh:path om:atStep ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:Step ;
+        sh:message "A wait happens at one step." ] ;
+    sh:property [ sh:path om:waitsFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:node om:AnAgent ;
+        sh:message "A wait is for one person or software agent." ] ;
+    sh:property [ sh:path prov:startedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ; sh:lessThanOrEquals prov:endedAtTime ;
+        sh:message "A wait has one start, not after its end." ] ;
+    sh:property [ sh:path prov:endedAtTime ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+        sh:message "A wait has at most one end." ] .
+
+# § Teams and control
+
+om:TeamShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:property [ sh:path om:worksOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class om:ValueStream ;
+        sh:message "A team works on one value stream." ] ;
+    sh:property [ sh:path om:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:Draft om:Proposing om:Retired ) ;
+        sh:message "A team is draft, proposing or retired. No team may act alone yet." ] ;
+    sh:property [ sh:path om:pursues ; sh:class om:Objective ;
+        sh:message "A team pursues objectives, nothing else." ] ;
+    sh:property [ sh:path om:reviewDue ; sh:maxCount 1 ; sh:datatype xsd:date ;
+        sh:message "A review date is one day." ] .
+
+om:ProposingMembersShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team needs members." ;
+    sh:or ( [ sh:not om:HasStatusProposing ]
+            [ sh:property [ sh:path ( [ sh:inversePath org:organization ] org:member ) ; sh:minCount 1 ] ] ) .
+
+om:ProposingOutcomeShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team needs an objective to pursue." ;
+    sh:or ( [ sh:not om:HasStatusProposing ] [ sh:property [ sh:path om:pursues ; sh:minCount 1 ] ] ) .
+
+om:ProposingReviewShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team needs a review date." ;
+    sh:or ( [ sh:not om:HasStatusProposing ] [ sh:property [ sh:path om:reviewDue ; sh:minCount 1 ] ] ) .
+
+om:ProposingLimitShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:message "A working team needs an autonomy limit that a person approved." ;
+    sh:or ( [ sh:not om:HasStatusProposing ]
+            [ sh:property [
+                sh:path ( [ sh:inversePath om:limitOf ] [ sh:inversePath om:decidesOn ] ) ;
+                sh:qualifiedValueShape om:AnApproval ; sh:qualifiedMinCount 1 ] ] ) .
+
+om:OneLimitShape a sh:NodeShape ;
+    sh:targetClass org:OrganizationalUnit ;
+    sh:property [ sh:path [ sh:inversePath om:limitOf ] ; sh:maxCount 1 ;
+        sh:message "A team has at most one autonomy limit." ] .
+
+om:MembershipShape a sh:NodeShape ;
+    sh:targetClass org:Membership ;
+    sh:property [ sh:path org:member ; sh:minCount 1 ; sh:maxCount 1 ; sh:node om:AnAgent ;
+        sh:message "A member is one person or one software agent." ] ;
+    sh:property [ sh:path org:organization ; sh:minCount 1 ; sh:maxCount 1 ; sh:class org:OrganizationalUnit ;
+        sh:message "A membership is in one team." ] ;
+    sh:property [ sh:path org:role ; sh:minCount 1 ; sh:class org:Role ;
+        sh:message "A member has a role." ] .
+
+om:LimitShape a sh:NodeShape ;
+    sh:targetClass om:AutonomyLimit ;
+    sh:property [ sh:path om:limitOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class org:OrganizationalUnit ;
+        sh:message "An autonomy limit applies to one team." ] ;
+    sh:property [ sh:path om:allows ; sh:minCount 1 ;
+        sh:in ( om:Read om:Compare om:Prepare om:Rehearse om:Propose ) ;
+        sh:message "An autonomy limit allows only actions from the list." ] .
+
+om:DecisionShape a sh:NodeShape ;
+    sh:targetClass om:Decision ;
+    sh:property [ sh:path om:decidesOn ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:class om:AutonomyLimit ] [ sh:class dcat:Dataset ] ) ;
+        sh:message "A decision is about one autonomy limit or ontology version." ] ;
+    sh:property [ sh:path om:verdict ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:Approved om:Rejected ) ;
+        sh:message "A decision approves or rejects." ] ;
+    sh:property [ sh:path prov:wasAssociatedWith ; sh:minCount 1 ; sh:maxCount 1 ; sh:node om:APerson ;
+        sh:message "A decision is made by one person, never by a software agent." ] ;
+    sh:property [ sh:path prov:endedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+        sh:message "A decision has one time." ] ;
+    sh:property [ sh:path prov:used ; sh:minCount 1 ; sh:class om:Evidence ;
+        sh:message "A decision names its evidence." ] .
+
+# § Domains and the building method
+
+om:DomainShape a sh:NodeShape ;
+    sh:targetClass om:Domain ;
+    sh:property [ sh:path om:accountable ; sh:minCount 1 ;
+        sh:message "A domain needs an accountable person." ] ;
+    sh:property [ sh:path om:contributesTo ; sh:minCount 1 ; sh:class om:ValueStream ;
+        sh:message "A domain contributes to a value stream." ] ;
+    sh:property [ sh:path om:usesVersion ; sh:maxCount 1 ; sh:class dcat:Dataset ;
+        sh:message "A domain uses at most one ontology version at a time." ] ;
+    sh:property [ sh:path dcat:landingPage ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+        sh:message "A domain links to where it lives." ] .
+
+om:OntologyVersionShape a sh:NodeShape ;
+    sh:targetClass dcat:Dataset ;
+    sh:property [ sh:path dcat:version ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "An ontology version has a version number." ] ;
+    sh:property [ sh:path om:digest ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "An ontology version has the SHA-256 digest of its file." ] .
+
+om:MethodRecordShape a sh:NodeShape ;
+    sh:targetClass om:MethodRecord ;
+    sh:property [ sh:path om:recordOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dcat:Dataset ;
+        sh:message "A method record is about one ontology version." ] ;
+    sh:property [ sh:path om:methodStep ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( om:QuestionStep om:TermsStep om:RulesStep om:ExampleStep om:TestStep om:ReleaseStep om:LearnStep ) ;
+        sh:message "A method record names one step of the method." ] ;
+    sh:property [ sh:path om:result ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( om:Passed om:Failed ) ;
+        sh:message "A method step passed or failed." ] ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:node om:AnAgent ;
+        sh:message "A method record says who did the step." ] .
+
+om:DatedShape a sh:NodeShape ;
+    sh:targetClass om:Measurement , om:MethodRecord , om:Evidence ;
+    sh:property [ sh:path prov:generatedAtTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+        sh:message "A record has one time." ] .

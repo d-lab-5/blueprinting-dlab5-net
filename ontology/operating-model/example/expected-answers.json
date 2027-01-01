@@ -1,0 +1,59 @@
+{
+  "today": "2027-02-15",
+  "01-who-is-accountable": [
+    ["value stream", "Garden network", "Mira Example"],
+    ["value stream", "Plant advice", null],
+    ["value stream", "Seed exchange", "Mira Example"],
+    ["value stream", "Shared tools", "Tomas Example"],
+    ["agent-only team", "Catalogue check", "Tomas Example"]
+  ],
+  "02-what-does-each-output-serve": [
+    ["Photo check for listings", "Listings written", "Growers swap seeds without help"],
+    ["Photo check for listings", "Returning growers", "Growers swap seeds without help"],
+    ["Printed brochure", null, null],
+    ["Swap-day calendar", "Returning growers", "Growers swap seeds without help"]
+  ],
+  "03-unmeasured-key-results": [
+    ["First plants alive", "baseline"],
+    ["First plants alive", "measurement in this cycle"],
+    ["Waiting time for a tool", "measurement in this cycle"]
+  ],
+  "04-output-only-key-results": [
+    ["Listings written", "Seed listings published per month"]
+  ],
+  "05-what-waits-for-a-person": [
+    ["Swap-day calendar", "Approve", "Mira Example", "2027-02-03T08:00:00+00:00"]
+  ],
+  "06-what-may-a-team-do-alone": [
+    ["Catalogue check", "Compare", "Tomas Example", "Thirty days of checks without a false alarm"],
+    ["Catalogue check", "Read", "Tomas Example", "Thirty days of checks without a false alarm"],
+    ["Seed exchange team", "Prepare", "Mira Example", "Ten listings drafted and read by a person"],
+    ["Seed exchange team", "Propose", "Mira Example", "Ten listings drafted and read by a person"],
+    ["Seed exchange team", "Read", "Mira Example", "Ten listings drafted and read by a person"]
+  ],
+  "07-where-does-work-wait-longest": [
+    ["Seed exchange loop", "Approve", "22"],
+    ["Seed exchange loop", "Check", "5"]
+  ],
+  "08-dependencies": [
+    ["Plant advice", "Seed exchange"],
+    ["Plant advice", "Shared tools"],
+    ["Seed exchange", "Shared tools"]
+  ],
+  "09-gaps-and-overdue-reviews": [
+    ["Plant advice team", "no approved limit"],
+    ["Plant advice team", "no members"],
+    ["Plant advice team", "no objective"],
+    ["Plant advice team", "no review date"],
+    ["Seed exchange team", "review overdue"]
+  ],
+  "10-ontology-versions": [
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Questions", "Passed"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Terms", "Passed"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Rules", "Passed"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Example", "Passed"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Test", "Failed"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Release", "Open"],
+    ["Seed catalogue", "0.2.0", "Tomas Example", "Learn", "Open"]
+  ]
+}

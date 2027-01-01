@@ -16,6 +16,7 @@
     "build:web": "npm run build -w @dlab5/blueprint-site",
     "gen:metamodel": "node scripts/gen-metamodel.mjs",
     "verify:bp-core": "npm run build:metamodel && npm run build:core && npm run build:exchange && node scripts/verify-bp-core.mjs",
+    "verify:operating-model": "${BP_PYTHON:-./.venv/bin/python} scripts/verify-operating-model.py",
     "migrate:bp-core": "node scripts/migrate-to-bp-core.mjs",
     "seed": "node scripts/seed.mjs",
     "export": "node scripts/export.mjs",
